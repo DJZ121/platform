@@ -1,0 +1,9 @@
+{
+  "enabled": [
+    "YoloV5",
+    "ysj_plane_yolov5",
+    "lq_car_yolov5",
+    "YoloV8_SP",
+    "YoloV11_SP"
+  ]
+}

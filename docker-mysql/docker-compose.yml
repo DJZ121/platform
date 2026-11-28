@@ -1,0 +1,28 @@
+version: '3.8'  # Docker Compose 版本（兼容大多数 Docker 环境，可根据实际情况调整为 3.0+）
+
+services:
+  mysql5.7:
+    image: mysql:5.7  # 指定 MySQL 镜像及版本（5.7 稳定版）
+    container_name: mysql5.7  # 容器名称（自定义，便于后续操作）
+    restart: always  # 容器开机自启（Docker 服务启动时自动拉起）
+    ports:
+      - "3306:3306"  # 端口映射：主机 3306 端口 → 容器 3306 端口（若主机 3306 被占用，可改为 3307:3306）
+    environment:
+      # 核心环境变量：设置 root 密码、自动创建数据库和普通用户
+      MYSQL_ROOT_PASSWORD: djz123456  # 必选：root 用户密码（固定为 djz123456）
+      MYSQL_DATABASE: ccio  # 可选：启动时自动创建的默认数据库（名称可自定义，如 business_db）
+      MYSQL_USER: majesticflame  # 可选：启动时自动创建的普通用户（名称可自定义）
+      MYSQL_PASSWORD: "djz123456"  # 可选：普通用户的密码（与 root 密码一致，也可自定义）
+      TZ: Asia/Shanghai  # 可选：设置容器时区（避免日志时间与本地不一致，支持 Asia/Beijing 等）
+    volumes:
+      # 数据卷挂载：实现数据持久化（容器销毁后数据不丢失）
+      - ./mysql/data:/var/lib/mysql  #  MySQL 数据目录：主机当前目录下的 mysql/data → 容器数据目录
+      - ./mysql/conf:/etc/mysql/conf.d  # 可选：自定义配置目录（主机存放 my.cnf，容器自动加载）
+      - ./mysql/logs:/var/log/mysql  # 可选：日志目录挂载（便于在主机查看 MySQL 日志）
+    networks:
+      - mysql-network  # 自定义网络（隔离容器网络环境，避免与其他服务冲突）
+
+# 自定义网络（可选，若需与其他服务通信，可复用该网络）
+networks:
+  mysql-network:
+    driver: bridge  # 桥接模式（默认网络模式，适合单机部署）

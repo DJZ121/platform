@@ -1,0 +1,31 @@
+{
+  "name": "shinobi-yolov5-pt",
+  "version": "1.0.0",
+  "description": "Yolo V5 (pt) Plugin for Shinobi",
+  "main": "shinobi-yolov5-pt.js",
+  "scripts": {
+      "test": "node test.js",
+      "preinstall": "apt install dos2unix -y && dos2unix tools/preinstall.sh && sh tools/preinstall.sh",
+      "postinstall": "apt install dos2unix -y && dos2unix tools/postinstall.sh && sh tools/postinstall.sh"
+  },
+  "author": "Moinul Alam, Shinobi Systems",
+  "license": "CUSTOM",
+  "dependencies": {
+    "cws": "^2.0.0",
+    "express": "^4.16.4",
+    "socket.io": "^4.8.0",
+    "socket.io-client": "^4.8.0"
+  },
+  "addCmd": {
+      "test-cuda": {
+          "name": "test-cuda",
+          "title": "Test NVIDIA Drivers",
+          "cmd": "nvidia-smi"
+      },
+      "test-plugin": {
+          "name": "test-plugin",
+          "title": "Test Object Detector",
+          "cmd": "node test.js"
+      }
+   }
+}

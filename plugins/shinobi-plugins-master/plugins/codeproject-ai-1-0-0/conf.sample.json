@@ -1,0 +1,26 @@
+{
+  "plug": "CodeProject-AI", 
+  "host": "localhost",
+  "tfjsBuild": "cpu",
+  "port": 8080,
+  "hostPort": 58088,
+  "key": "CodeProject-AI",
+  "mode": "client",
+  "type": "detector",
+  "api": {
+     "host": "HOSTNAME",    
+     "port": 32168,         
+     "isSSL": false,        
+     "minConfidence": 0.7,  
+     "apiKey": "API_KEY"  
+  },
+  "enabled": true,
+  "eventHandlers": {
+     "motionDetection": [ 
+        "ObjectDetectionYolo"
+     ],
+     "objectDetection": [
+        "FaceProcessing"
+     ]
+  }
+}

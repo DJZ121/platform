@@ -1,0 +1,13 @@
+{
+    "plug": "ZMMLAPI",
+    "host": "localhost",
+    "zmMlApiUser": "pp",
+    "zmMlApiPassword": "abc123",
+    "zmMlapiEndpoint": "http://localhost:5000/api/v1",
+    "port": 8080,
+    "hostPort": 58084,
+    "key": "1234567890",
+    "mode": "client",
+    "type": "detector",
+    "enabled": false
+}

@@ -1,0 +1,26 @@
+{
+   "name": "shinobi-openlpr",
+   "author": "Moe Alam",
+   "version": "1.0.0",
+   "description": "License Plate Recognition plugin for Shinobi",
+   "main": "shinobi-openlpr.js",
+   "dependencies": {
+      "request": "^2.88.0",
+      "express": "^4.16.2",
+      "moment": "^2.19.2",
+      "socket.io": "^4.8.0",
+      "socket.io-client": "^4.8.0"
+   },
+   "devDependencies": {},
+   "bin": "shinobi-openlpr.js",
+   "pkg": {
+      "targets": [
+         "node16"
+      ],
+      "scripts": [
+         "../pluginBase.js"
+      ],
+      "assets": []
+   },
+   "disabled": true
+}

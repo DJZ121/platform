@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>轮播图查看器</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background-color: white;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        #image-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            background-color: black;
+        }
+        #image-container img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+        #controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            background-color: #f0f0f0;
+            width: 100%;
+        }
+        #controls button, #controls input[type=range] {
+            margin: 0 5px;
+            padding: 10px 20px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div id="image-container">
+        <img id="current-image" src="" alt="图片加载中...">
+    </div>
+    <div id="controls">
+        <button onclick="prevImage()">《</button>
+        <button onclick="togglePlay()">▶️</button>
+        <button onclick="togglePlayAndSave()">💾 播放并保存</button>
+        <button onclick="nextImage()">》</button>
+        <label for="speedRange">播放速度：</label>
+        <input type="range" id="speedRange" min="100" max="3000" step="100" value="1000" onchange="changeSpeed(this.value)">
+        <span id="speedValue">1000 毫秒</span>
+    </div>
+
+    <script>
+        let images = [];
+        let currentIndex = 0;
+        let isPlaying = false;
+        let isPlayingAndSaving = false;
+        let intervalId;
+        let playSpeed = 1000;
+
+        fetch('/images')
+            .then(response => response.json())
+            .then(data => {
+                images = data;
+                if (images.length > 0) {
+                    document.getElementById('current-image').src = `/image/${images[currentIndex]}`;
+                }
+            });
+
+        function showImage(index) {
+            if (images.length === 0) return;
+            currentIndex = (index + images.length) % images.length;
+            document.getElementById('current-image').src = `/image/${images[currentIndex]}`;
+        }
+
+        function prevImage() {
+            showImage(currentIndex - 1);
+        }
+
+        function nextImage() {
+            showImage(currentIndex + 1);
+        }
+
+        function togglePlay() {
+            if (isPlaying) {
+                clearInterval(intervalId);
+                isPlaying = false;
+            } else {
+                isPlaying = true;
+                intervalId = setInterval(() => {
+                    nextImage();
+                }, playSpeed);
+            }
+        }
+
+        function togglePlayAndSave() {
+            if (isPlayingAndSaving) {
+                clearInterval(intervalId);
+                isPlayingAndSaving = false;
+            } else {
+                isPlayingAndSaving = true;
+                intervalId = setInterval(() => {
+                    nextImage();
+                    saveCurrentImage();
+                }, playSpeed);
+            }
+        }
+
+        function saveCurrentImage() {
+            if (images.length === 0) return;
+            const filename = images[currentIndex];
+            fetch(`/save?filename=${encodeURIComponent(filename)}`)
+                .then(response => {
+                    if (!response.ok) {
+                        console.error('保存失败');
+                    }
+                })
+                .catch(error => {
+                    console.error('保存出错：', error);
+                });
+        }
+
+        function changeSpeed(value) {
+            playSpeed = parseInt(value);
+            document.getElementById('speedValue').textContent = `${value} 毫秒`;
+            if (isPlaying || isPlayingAndSaving) {
+                clearInterval(intervalId);
+                intervalId = setInterval(() => {
+                    nextImage();
+                    if (isPlayingAndSaving) {
+                        saveCurrentImage();
+                    }
+                }, playSpeed);
+            }
+        }
+    </script>
+</body>
+</html>

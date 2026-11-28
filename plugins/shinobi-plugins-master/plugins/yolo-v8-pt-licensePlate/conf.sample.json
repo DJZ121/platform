@@ -1,0 +1,9 @@
+{
+  "plug":"YoloV8LPRTorch",
+  "host":"localhost",
+  "port":8080,
+  "key":"YoloV8123123",
+  "mode":"client",
+  "type":"detector",
+  "enabled": true
+}

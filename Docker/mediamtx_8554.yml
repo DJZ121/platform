@@ -1,0 +1,72 @@
+###############################################
+# mediamtx 8554 configuration (first RTSP instance)
+
+###############################################
+# Global settings -> General
+
+logLevel: info
+logDestinations: [stdout]
+logFile: mediamtx_8554.log
+readTimeout: 10s
+writeTimeout: 10s
+writeQueueSize: 512
+udpMaxPayloadSize: 1472
+
+###############################################
+# Global settings -> Authentication
+
+authMethod: internal
+authInternalUsers:
+- user: any
+  pass:
+  ips: []
+  permissions:
+  - action: publish
+    path:
+  - action: read
+    path:
+  - action: playback
+    path:
+- user: any
+  pass:
+  ips: ['127.0.0.1', '::1']
+  permissions:
+  - action: api
+  - action: metrics
+  - action: pprof
+
+###############################################
+# Global settings -> Control API
+
+api: no
+apiAddress: :9997
+apiEncryption: no
+apiServerKey: server.key
+apiServerCert: server.crt
+apiAllowOrigin: '*'
+apiTrustedProxies: []
+
+###############################################
+# Global settings -> RTSP server
+
+rtsp: yes
+rtspTransports: [udp, multicast, tcp]
+rtspEncryption: "no"
+rtspAddress: :8554
+rtspsAddress: :8322
+rtpAddress: :8010
+rtcpAddress: :8011
+multicastIPRange: 224.1.0.0/16
+multicastRTPPort: 8012
+multicastRTCPPort: 8013
+rtspServerKey: server.key
+rtspServerCert: server.crt
+rtspAuthMethods: [basic]
+
+###############################################
+# Stream paths (routes)
+
+paths:
+  all:
+    source: publisher
+    sourceProtocol: rtsp

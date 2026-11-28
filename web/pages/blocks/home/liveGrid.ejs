@@ -1,0 +1,366 @@
+<main class="page-tab mx-md-n4" id="tab-liveGrid">
+	
+    <!-- 顶部大标题 -->
+    <div class="page-title">
+        新型网络空间智算试验平台
+    </div>
+    	
+    <div class="grid-stack" id="monitors_live"></div>
+
+    <!-- 控制面板 -->
+    <div id="floating-panel" style="display: none;">
+        <div id="floating-header">
+            📦 插件控制面板
+            <span id="hide-panel" title="隐藏面板">❌</span>
+        </div>
+
+        <!-- 这里改成显示“相机列表”，单选 -->
+        <select id="camera-select" size="6" 
+                style="min-width: 220px; max-width: 280px; border-radius: 6px; padding: 4px 8px;
+                       border: none; background-color: white; color: #007bff; font-weight: bold;
+                       box-shadow: 0 0 4px rgba(0, 0, 0, 0.1); margin-bottom: 6px;">
+        </select>
+
+        <!-- 刷新按钮 -->
+        <button id="refresh-cameras" 
+                style="width: 100%; margin-bottom: 6px; background:#17a2b8; color:white; border:none; border-radius:6px; cursor:pointer;">
+            刷新相机列表
+        </button>
+
+        <!-- 按钮 -->
+        <div style="display: flex; gap: 8px;">
+            <button id="toggle-save"
+                    class="btn"
+                    title="保存图片"
+                    style="flex: 1; height: 48px; background-color: #007bff; color: white;
+                        border: none; border-radius: 8px; font-size: 18px; cursor: pointer;">
+                💾
+            </button>
+
+            <button class="btn"
+                    id="view-gallery"
+                    title="查看轮播图"
+                    style="flex: 1; height: 48px; background-color: #17a2b8; color: white;
+                        border: none; border-radius: 8px; font-size: 18px; cursor: pointer;">
+                🖼️
+            </button>
+        </div>
+    </div>
+    <div id="fullscreen-log-panel" 
+        style="display:none; 
+            position:fixed;
+            background:rgba(0,0,0,0.85);
+            border-radius:10px;
+            border:1px solid #444;
+            color:#0f0;
+            padding:10px;
+            z-index:10001;
+            overflow:auto;">
+
+        <!-- ⭐ 新增：日志控制按钮 -->
+        <button id="fullscreen-log-toggle"
+            style="width:100%; margin-bottom:8px; padding:6px; 
+                background:#007bff; color:white; border:none; 
+                border-radius:6px; cursor:pointer;">
+            ▶ 检测结果
+        </button>
+
+        <div id="fullscreen-log-content" 
+            style="height:calc(100% - 40px); 
+                    overflow-y:auto; 
+                    white-space:pre-wrap;
+                    font-family:monospace;
+                    font-size:14px;">
+            ⏳ 日志未开始…
+        </div>
+    </div>
+
+</main>
+
+<style>
+/* ⭐ 全屏左侧竖排标题（自动居中 + 自适应字体大小） */
+#fullscreen-left-title {
+    position: fixed;
+    z-index: 9998;
+    color: rgba(0,255,255,0.35);
+    text-shadow: 0 0 10px rgba(0,255,255,0.4);
+    white-space: pre;
+    pointer-events: none;
+    line-height: 1.2em;
+    text-align: center;   /* 横向居中 */
+}
+/* 顶部大标题样式 */
+.page-title {
+    text-align: center;
+    font-size: 40px;
+    font-weight: bold;
+    margin: 30px 0 20px 0;
+    background: linear-gradient(90deg, #00f0ff, #006eff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 20px rgba(0, 238, 255, 0.6), 0 0 40px rgba(0, 110, 255, 0.4);
+    letter-spacing: 3px;
+    animation: glow 2s ease-in-out infinite alternate;
+}
+
+/* 悬浮球样式 */
+#floating-ball {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 60px;
+    height: 60px;
+    background: radial-gradient(circle at 30% 30%, #00f0ff, #006eff);
+    color: white;
+    font-size: 28px;
+    text-align: center;
+    line-height: 60px;
+    border-radius: 50%;
+    box-shadow: 0 0 20px rgba(0,255,255,0.8);
+    cursor: pointer;
+    z-index: 9999;
+    animation: pulse 1.5s infinite;
+}
+
+/* 面板样式 */
+#floating-panel {
+    position: fixed;
+    top: 100px;
+    right: 100px;
+    background-color: #f8f9fa;
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    z-index: 10000;
+    width: 320px;
+    user-select: none;
+}
+
+/* 面板标题栏 */
+#floating-header {
+    font-weight: bold;
+    font-size: 14px;
+    cursor: move;
+    margin-bottom: 8px;
+    text-align: center;
+    color: #333;
+    position: relative;
+}
+
+/* 隐藏按钮样式 */
+#hide-panel {
+    position: absolute;
+    left: 6px;
+    top: 2px;
+    font-size: 14px;
+    cursor: pointer;
+    color: #888;
+}
+
+/* 悬浮球动画 */
+@keyframes pulse {
+    0% { transform: scale(1); box-shadow: 0 0 8px rgba(0,255,255,0.7); }
+    50% { transform: scale(1.1); box-shadow: 0 0 20px rgba(0,255,255,1); }
+    100% { transform: scale(1); box-shadow: 0 0 8px rgba(0,255,255,0.7); }
+}
+</style>
+
+<script>
+let cameraList = [];
+let savingStatus = false;  // 是否正在保存图片，简单状态
+
+// 端口映射配置
+const pluginPortMap = {
+  "YoloV5": 8106,
+  "ysj_plane_yolov5": 8107,
+  "lq_car_yolov5": 8108
+};
+
+
+// 从后端 Flask 获取相机列表及插件信息
+async function fetchCameras() {
+    try {
+        const res = await fetch('http://10.147.30.78:5000/api/get-monitors');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        cameraList = await res.json();
+
+        const select = document.getElementById('camera-select');
+        select.innerHTML = '';
+
+        if (!cameraList.length) {
+            const opt = document.createElement('option');
+            opt.text = '无可用相机';
+            opt.disabled = true;
+            select.appendChild(opt);
+            return;
+        }
+
+        cameraList.forEach(({monitor_id, name, plugin}, idx) => {
+            const opt = document.createElement('option');
+            opt.value = monitor_id;
+            opt.text = `${name} （插件: ${plugin}）`;
+            select.appendChild(opt);
+        });
+
+        savingStatus = false;
+        updateSaveButton();
+
+    } catch (err) {
+        console.error('获取相机列表失败:', err);
+        alert('获取相机列表失败，请检查服务器连接');
+    }
+}
+
+// 更新“保存图片”按钮状态
+function updateSaveButton() {
+    const btn = document.getElementById('toggle-save');
+    if (savingStatus) {
+        btn.title = '停止保存';
+        btn.style.backgroundColor = '#dc3545';
+        btn.innerText = '⛔';
+    } else {
+        btn.title = '保存图片';
+        btn.style.backgroundColor = '#007bff';
+        btn.innerText = '💾';
+    }
+}
+
+// 点击保存按钮
+document.getElementById('toggle-save').addEventListener('click', async () => {
+    const select = document.getElementById('camera-select');
+    const selectedMonitorId = select.value;
+    if (!selectedMonitorId) {
+        alert('请先选择一个相机');
+        return;
+    }
+
+    const selectedCam = cameraList.find(c => c.monitor_id === selectedMonitorId);
+    if (!selectedCam) {
+        alert('未找到对应相机');
+        return;
+    }
+
+    // 获取对应插件名的端口，找不到就用默认端口 8101
+    const port = pluginPortMap[selectedCam.plugin] || 8101;
+
+    const enable = !savingStatus;  // 切换状态
+    try {
+        const res = await fetch(`http://10.147.30.78:${port}/api/save-image`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                monitor_id: selectedCam.monitor_id,
+                enabled: enable
+            })
+        });
+
+        const data = await res.json();
+        if (['success', 'started', 'stopped'].includes(data.status)) {
+            savingStatus = enable;
+            updateSaveButton();
+
+            if (enable && data.dir) {
+                alert(`✅ 已开始保存图片\n保存目录：${data.dir}`);
+            } else if (!enable) {
+                alert('🛑 已停止保存');
+            }
+        } else {
+            alert('❌ 保存操作失败: ' + (data.error || '未知错误'));
+        }
+
+    } catch (err) {
+        console.error('保存图片请求失败:', err);
+        alert('保存图片请求失败');
+    }
+});
+
+// 刷新按钮事件
+document.getElementById('refresh-cameras').addEventListener('click', fetchCameras);
+
+// 保留原来的查看轮播图逻辑不变
+document.getElementById('view-gallery').addEventListener('click', async () => {
+    try {
+        const monitorsRes = await fetch('http://10.147.30.78:8066/list-monitors');
+        const monitors = await monitorsRes.json();
+        if (!monitors.length) return alert('未找到任何监控器');
+
+        // 第一步：选择一级目录（监控器）
+        const indexedMonitors = monitors.map((m, idx) => `${idx}: ${m}`).join('\n');
+        const monitorInput = prompt('选择监控器（输入编号）：\n' + indexedMonitors);
+        if (monitorInput === null) return;
+
+        const monitorIndex = parseInt(monitorInput);
+        if (isNaN(monitorIndex) || monitorIndex < 0 || monitorIndex >= monitors.length) {
+            return alert('无效编号');
+        }
+        const selectedMonitor = monitors[monitorIndex];
+
+        // 第二步：选择二级目录（session）
+        const sessionRes = await fetch(`http://10.147.30.78:8066/list-session/${selectedMonitor}`);
+        const sessions = await sessionRes.json();
+
+        if (!sessions || (Array.isArray(sessions) && sessions.length === 0)) {
+            return alert('未找到有效 session 子目录');
+        }
+
+        let sessionList = sessions;
+        if (!Array.isArray(sessions)) sessionList = [sessions]; // 保持兼容性
+
+        const indexedSessions = sessionList.map((s, idx) => `${idx}: ${s}`).join('\n');
+        const sessionInput = prompt(`选择 ${selectedMonitor} 下的 session（输入编号）：\n` + indexedSessions);
+        if (sessionInput === null) return;
+
+        const sessionIndex = parseInt(sessionInput);
+        if (isNaN(sessionIndex) || sessionIndex < 0 || sessionIndex >= sessionList.length) {
+            return alert('无效编号');
+        }
+        const selectedSession = sessionList[sessionIndex];
+
+        // 跳转到轮播图页面
+        window.open(`http://10.147.30.78:8066/gallery?monitor=${selectedMonitor}&session=${selectedSession}`, '_blank');
+
+    } catch (err) {
+        console.error(err);
+        alert('加载失败');
+    }
+});
+
+// 悬浮球展开/折叠
+//document.getElementById('floating-ball').addEventListener('click', () => {
+//    document.getElementById('floating-panel').style.display = 'block';
+//    document.getElementById('floating-ball').style.display = 'none';
+//});
+
+document.getElementById('hide-panel').addEventListener('click', () => {
+    document.getElementById('floating-panel').style.display = 'none';
+});
+
+// 拖动面板
+(function makeDraggable() {
+    const panel = document.getElementById("floating-panel");
+    const header = document.getElementById("floating-header");
+    let offsetX = 0, offsetY = 0, isDragging = false;
+
+    header.addEventListener("mousedown", e => {
+        isDragging = true;
+        offsetX = e.clientX - panel.getBoundingClientRect().left;
+        offsetY = e.clientY - panel.getBoundingClientRect().top;
+        document.body.style.userSelect = "none";
+    });
+
+    document.addEventListener("mousemove", e => {
+        if (!isDragging) return;
+        panel.style.left = (e.clientX - offsetX) + "px";
+        panel.style.top = (e.clientY - offsetY) + "px";
+        panel.style.right = "auto";
+    });
+
+    document.addEventListener("mouseup", () => {
+        isDragging = false;
+        document.body.style.userSelect = "";
+    });
+})();
+
+// 页面加载后获取一次列表
+window.onload = fetchCameras;
+</script>

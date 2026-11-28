@@ -1,0 +1,38 @@
+{
+  "name": "shinobi-face",
+  "version": "1.0.0",
+  "description": "Face Recognition plugin for Shinobi that uses C++ functions for detection. Based on @justadudewhohacks' face-api.js.",
+  "main": "shinobi-face.js",
+  "dependencies": {
+    "socket.io-client": "^4.8.0",
+    "express": "^4.16.2",
+    "sharp": "^0.31.2",
+    "moment": "^2.19.2",
+    "socket.io": "^4.8.0",
+    "face-api.js": "^0.22.2",
+    "canvas": "^2.1.0",
+    "dotenv": "^8.2.0"
+  },
+  "devDependencies": {},
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "addCmd": {
+      "install-cuda": {
+          "name": "install-cuda",
+          "title": "Install NVIDIA Drivers v440, CUDNN v8, CUDA Toolkit 10.0 (Ubuntu 20.04 and Rocky 9)",
+          "cmd": "sh cuda-10.sh"
+      },
+      "test-cuda": {
+          "name": "test-cuda",
+          "title": "Test NVIDIA Drivers",
+          "cmd": "nvidia-smi"
+      },
+      "test-plugin-gpu": {
+          "name": "test-plugin-gpu",
+          "title": "Test Facial Recognition",
+          "cmd": "node test.js gpu"
+      }
+  },
+  "author": "Moe Alam"
+}

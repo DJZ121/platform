@@ -1,0 +1,31 @@
+{
+  "name": "shinobi-yolo-v8-pt-licensePlate",
+  "version": "1.0.0",
+  "description": "Yolo v8 (pt) Plugin for Shinobi",
+  "main": "shinobi-yolo-v8-pt-licensePlate.js",
+  "scripts": {
+    "test": "node test.js",
+    "preinstall": "sed -i 's/\r$//' tools/preinstall.sh && sh tools/preinstall.sh",
+    "postinstall": "sed -i 's/\r$//' tools/postinstall.sh && sh tools/postinstall.sh"
+  },
+  "author": "Moinul Alam, Shinobi Systems",
+  "license": "CUSTOM",
+  "dependencies": {
+    "cws": "^2.0.0",
+    "express": "^4.16.4",
+    "socket.io": "^4.8.0",
+    "socket.io-client": "^4.8.0"
+  },
+  "addCmd": {
+    "test-cuda": {
+      "name": "test-cuda",
+      "title": "Test NVIDIA Drivers",
+      "cmd": "nvidia-smi"
+    },
+    "test-plugin": {
+      "name": "test-plugin",
+      "title": "Test Detector",
+      "cmd": "node tools/test.js"
+    }
+  }
+}

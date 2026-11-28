@@ -1,0 +1,57 @@
+<main class="page-tab pt-3" id="tab-helpWindow">
+    <div class="row <%- define.Theme.isDark ? `dark` : '' %>">
+        <div class="col-12">
+            <div class="card bg-dark text-light shadow mb-4 p-4">
+                <h4 class="mb-3">物理域平台用户使用手册</h4>
+
+                <p>可找我申请账号，为方便管理统一格式为：<strong>姓名@Bistu.edu.com</strong>，密码为：<strong>Bistu2024</strong></p>
+
+                <p>登陆 <code>10.147.30.250:8080</code>，首次登陆账号需要做一些初始化设置。</p>
+
+                <p>点击侧边栏“<strong>监控器</strong>”，再点击右下角的蓝色按钮 ➜ 继续点击“<strong>新增</strong>”添加相机。</p>
+
+                <p><strong>需要更改的设置项包括：</strong></p>
+                <ul>
+                    <li><strong>名称：</strong>自定义</li>
+                    <li><strong>连接 ➜ 永久URL路径：</strong>改为相应地址（见下）</li>
+                    <li><strong>流类型：</strong>改为 MJPEG</li>
+                    <li><strong>图像质量与帧率：</strong>可自定义，建议帧率使用默认值</li>
+                </ul>
+
+                <p>请分别添加三个相机，其 URL 地址如下：</p>
+                <ul>
+                    <li>相机1（跑道视角）：<code>rtsp://10.147.30.250:8554/live</code></li>
+                    <li>相机2（海洋视角）：<code>rtsp://10.147.30.250:9554/live</code></li>
+                    <li>相机3（斜视角）：<code>rtsp://10.147.30.250:8554/camera2</code></li>
+                </ul>
+
+                <p>接下来启用检测插件，在“<strong>监控设置</strong>”中操作：</p>
+                <ul>
+                    <li>将“是否使用检测器”改为 是</li>
+                    <li>“运动检测” ➜ 使用内置的设为 否</li>
+                    <li>“目标检测” ➜ 启用设为 是</li>
+                    <li>勾选所需的插件，点击保存（切换插件时取消之前勾选）</li>
+                </ul>
+
+                <p><strong>注意：</strong> 若需导入自定义插件，请先联系我测试并上传权重文件（目前支持 YOLOv5 的 ONNX 格式）。</p>
+
+                <p>平常使用中：</p>
+                <ul>
+                    <li>点击“监控器” ➜ 选择相机，最多开启两个</li>
+                    <li>如无反应，可先点击“停止所有相机”后再尝试开启</li>
+                    <li>如服务器带宽紧张，仅建议开启一个相机</li>
+                    <li>点击白色画面区域即可在侧栏“实时网格”中查看</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .blockquoteInHelp:before, .blockquoteInHelp:after {
+            display: none;
+        }
+    </style>
+    <script>userHasSubscribed = <%- !!config.userHasSubscribed %>;</script>
+    <script src="<%-window.libURL%>assets/js/bs5.help.js"></script>
+</main>
+

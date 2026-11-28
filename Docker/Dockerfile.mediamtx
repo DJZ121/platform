@@ -1,0 +1,19 @@
+FROM ubuntu:20.04
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# mediamtx binary will be mounted from host
+WORKDIR /home/mediamtx
+
+# Expose RTSP, RTP, RTCP ports for both instances
+# Instance 1 (8554): 8554 (RTSP), 8010/8011 (RTP/RTCP)
+# Instance 2 (9554): 9554 (RTSP), 9010/9011 (RTP/RTCP)
+EXPOSE 8554 8010 8011 9554 9010 9011
+
+# Start both mediamtx instances with their configs
+CMD ["/bin/sh", "-c", "\
+/mediamtx_bin/mediamtx /etc/mediamtx/mediamtx_8554.yml & \
+/mediamtx_bin/mediamtx /etc/mediamtx/mediamtx_8555.yml & \
+wait"]

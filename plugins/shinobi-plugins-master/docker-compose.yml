@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  shinobi-plugin-tensorflow-4-1-0:
+    build:
+      context: .
+      args:
+        PLUGIN_DIR: tensorflow-4-1-0
+        PLUGIN_NAME: Tensorflow
+        PLUGIN_KEY: plugin_key_for_pairing_to_shinobi
+        ADDITIONAL_PACKAGES:
+    image: shinobi-plugin-tensorflow-4-1-0
+    container_name: shinobi-plugin-tensorflow-4-1-0
+    environment:
+      PLUGIN_DIR: tensorflow-4-1-0
+      PLUGIN_NAME: Tensorflow
+      PLUGIN_KEY: plugin_key_for_pairing_to_shinobi
+    restart: unless-stopped

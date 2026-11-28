@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>轮播图查看器</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: white;
+      overflow: hidden;
+    }
+    #image-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    #slider {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    #controls {
+      position: absolute;
+      top: 50%;
+      left: 10px;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      z-index: 10;
+    }
+    #controls button {
+      padding: 10px 20px;
+      font-size: 18px;
+    }
+    #speed-control {
+      width: 200px;
+    }
+    #speed-label {
+      color: #333;
+      font-size: 16px;
+      text-align: center;
+    }
+    #close-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 20px;
+      padding: 6px 12px;
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      cursor: pointer;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div id="image-container">
+    <img id="slider" src="" alt="轮播图" style="display: none;">
+    <canvas id="capture-canvas" style="display: none;"></canvas>
+
+    <div id="controls">
+      <button id="prev">◀ 上一张</button>
+      <button id="play">▶️ 播放</button>
+      <button id="play-save">🎞 播放并保存</button>
+      <button id="next">▶ 下一张</button>
+      <button id="refresh">🔄 刷新</button>
+      <button id="delete-all">🗑️ 删除全部</button>
+      <input id="speed-control" type="range" min="100" max="1000" value="800">
+      <div id="speed-label">播放速度：800 毫秒</div>
+    </div>
+    <button id="close-btn">×</button>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(location.search);
+    const monitor = urlParams.get('monitor');
+    const session = urlParams.get('session');
+
+    if (!monitor || !session) {
+      alert('参数缺失，请使用正确链接访问');
+      throw new Error('缺少 monitor 或 session 参数');
+    }
+
+    let images = [];
+    let index = 0;
+    let isPlaying = false;
+    let playInterval = null;
+    let playDelay = 800;
+
+    const imgElement = document.getElementById('slider');
+    const playBtn = document.getElementById('play');
+    const playSaveBtn = document.getElementById('play-save');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+    const refreshBtn = document.getElementById('refresh');
+    const deleteAllBtn = document.getElementById('delete-all');
+    const speedSlider = document.getElementById('speed-control');
+    const speedLabel = document.getElementById('speed-label');
+    const canvas = document.getElementById('capture-canvas');
+    const ctx = canvas.getContext('2d');
+    const closeBtn = document.getElementById('close-btn');
+
+    let isSaving = false;
+    let recorder = null;
+    let recordedChunks = [];
+
+    function updateImage() {
+      if (images.length > 0) {
+        imgElement.style.display = 'block';
+        imgElement.src = `/images/${monitor}/${session}/${images[index]}`;
+      } else {
+        imgElement.src = '';
+        imgElement.style.display = 'none';
+      }
+    }
+
+    function play() {
+      if (isPlaying) return;
+      isPlaying = true;
+      playBtn.textContent = '⏸ 暂停';
+      playInterval = setInterval(() => {
+        index = (index + 1) % images.length;
+        updateImage();
+      }, playDelay);
+    }
+
+    function pause() {
+      isPlaying = false;
+      playBtn.textContent = '▶️ 播放';
+      clearInterval(playInterval);
+    }
+
+    playBtn.onclick = () => {
+      isPlaying ? pause() : play();
+    };
+
+    prevBtn.onclick = () => {
+      index = (index - 1 + images.length) % images.length;
+      updateImage();
+    };
+
+    nextBtn.onclick = () => {
+      index = (index + 1) % images.length;
+      updateImage();
+    };
+
+    speedSlider.oninput = () => {
+      playDelay = parseInt(speedSlider.value);
+      speedLabel.textContent = `播放速度：${playDelay} 毫秒`;
+      if (isPlaying) {
+        pause();
+        play();
+      }
+    };
+
+    closeBtn.onclick = () => window.close();
+
+    refreshBtn.onclick = async () => {
+      try {
+        const res = await fetch(`/list-images/${monitor}/${session}`);
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) {
+          alert("没有找到任何新图片");
+          return;
+        }
+        images = data.sort();
+        index = images.length - 1;
+        updateImage();
+      } catch (err) {
+        console.error("刷新图片失败：", err);
+        alert("刷新失败");
+      }
+    };
+
+    deleteAllBtn.onclick = async () => {
+      if (!confirm('⚠️ 确认要删除所有图片吗？此操作不可撤销！')) return;
+      try {
+        const res = await fetch(`/delete-images/${monitor}/${session}`, { method: 'DELETE' });
+        const result = await res.json();
+        if (result.success) {
+          alert(`已删除 ${result.deleted} 张图片`);
+          images = [];
+          index = 0;
+          updateImage();
+        } else {
+          alert('删除失败: ' + result.error);
+        }
+      } catch (err) {
+        console.error('删除失败:', err);
+        alert('删除请求失败');
+      }
+    };
+
+    // 播放并保存逻辑（播放 + canvas 绘图 + MediaRecorder 录制）
+    playSaveBtn.onclick = async () => {
+      if (isSaving) {
+        clearInterval(playInterval);
+        recorder.stop();
+        playSaveBtn.textContent = '🎞 播放并保存';
+        isSaving = false;
+        return;
+      }
+
+      if (images.length === 0) {
+        alert("无图片可播放");
+        return;
+      }
+
+      isSaving = true;
+      playSaveBtn.textContent = '⏹ 停止保存';
+
+      const preloadImg = new Image();
+      preloadImg.src = `/images/${monitor}/${session}/${images[0]}`;
+      preloadImg.onload = () => {
+        canvas.width = preloadImg.naturalWidth;
+        canvas.height = preloadImg.naturalHeight;
+
+        const stream = canvas.captureStream(30);
+        recorder = new MediaRecorder(stream, {
+          mimeType: "video/webm;codecs=vp9",
+          videoBitsPerSecond: 6_000_000
+        });
+
+        recordedChunks = [];
+        recorder.ondataavailable = e => {
+          if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: "video/webm" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `replay-${Date.now()}.webm`;
+          a.click();
+          URL.revokeObjectURL(url);
+        };
+
+        recorder.start();
+
+        index = 0;
+        playInterval = setInterval(() => {
+          if (index >= images.length) {
+            clearInterval(playInterval);
+            recorder.stop();
+            isSaving = false;
+            playSaveBtn.textContent = '🎞 播放并保存';
+            return;
+          }
+
+          const currentImg = new Image();
+          const path = `/images/${monitor}/${session}/${images[index]}`;
+          currentImg.src = path;
+
+          currentImg.onload = () => {
+            // 更新 img 显示
+            imgElement.src = path;
+
+            // 画到 canvas 上用于录制
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(currentImg, 0, 0, canvas.width, canvas.height);
+          };
+
+          index++;
+        }, playDelay);
+      };
+    };
+
+    // 初始化加载图片
+    fetch(`/list-images/${monitor}/${session}`)
+      .then(res => res.json())
+      .then(data => {
+        if (!Array.isArray(data) || data.length === 0) {
+          alert("未找到图片");
+          return;
+        }
+        images = data.sort();
+        updateImage();
+      })
+      .catch(err => {
+        console.error('加载图片列表失败:', err);
+        alert("加载失败");
+      });
+  </script>
+</body>
+</html>

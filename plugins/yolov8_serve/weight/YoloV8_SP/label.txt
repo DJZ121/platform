@@ -1,0 +1,7 @@
+military_vehicle
+tank
+warship
+战斗机
+carrier-based_aircraft
+飞机
+barracks

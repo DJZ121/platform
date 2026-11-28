@@ -1,0 +1,23 @@
+FROM node:18-bullseye
+WORKDIR /usr/src/app
+
+# Install system deps needed by some native modules (sharp, canvas, etc.)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    python3 \
+    python3-pip \
+    libvips-dev \
+    pkg-config \
+    git \
+    ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY package*.json ./
+RUN npm ci --only=production
+
+# Copy source (exclude large files via .dockerignore)
+COPY . .
+
+ENV NODE_ENV=production
+EXPOSE 8080
+CMD ["node", "camera.js"]

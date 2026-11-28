@@ -1,0 +1,65 @@
+<main class="page-tab mx-md-n4" id="tab-liveGrid">
+    <div class="grid-stack" id="monitors_live"></div>
+    <form class="dark row">
+    <!-- ✅ 新增一个日志显示模块 -->
+        <div class="col-12 mt-4">
+            <div class="card">
+                <div class="card-header">
+                    <strong>我的日志输出</strong>
+                </div>
+                <div class="card-body">
+                    <pre id="myCustomLog" style="max-height: 400px; overflow-y: auto; background-color: #000; color: #0f0; padding: 10px;">等待加载日志...</pre>
+                    <button class="btn btn-primary mt-2" onclick="loadMyLog()">刷新日志</button>
+                </div>
+            </div>
+        </div>
+    <button class="btn btn-secondary mt-2 ml-2" onclick="toggleLogPause(this)">暂停实时日志</button>
+    </form>
+    <script>
+    const logBox = document.getElementById('myCustomLog');
+    let logPaused = false;
+    let ws = new WebSocket('ws://10.147.30.250:8020'); // 替换为你的 WebSocket 服务地址
+
+    ws.onopen = function() {
+        appendLog('✅ 已连接到检测服务...');
+    };
+
+    ws.onerror = function() {
+        appendLog('❌ WebSocket 连接错误！');
+    };
+
+    ws.onclose = function() {
+        appendLog('🔌 WebSocket 已断开...');
+    };
+
+    ws.onmessage = function(event) {
+        if (logPaused) return; // 暂停时不处理新消息
+
+        const data = JSON.parse(event.data);
+        data.detections.forEach(det => {
+            const line = `[${det.time}] ${det.class} (${det.confidence})`;
+            appendLog(line);
+        });
+    };
+
+    function appendLog(text) {
+        logBox.textContent += `\n${text}`;
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function loadMyLog() {
+        appendLog(`[${new Date().toLocaleTimeString()}] ⏳ 手动刷新日志...`);
+    }
+
+    function toggleLogPause(button) {
+        logPaused = !logPaused;
+        if (logPaused) {
+            button.textContent = "恢复实时日志";
+            appendLog(`[${new Date().toLocaleTimeString()}] ⏸ 已暂停日志刷新`);
+        } else {
+            button.textContent = "暂停实时日志";
+            appendLog(`[${new Date().toLocaleTimeString()}] ▶️ 恢复日志刷新`);
+        }
+    }
+</script>
+</main>

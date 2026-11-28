@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:5.7
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-djz123456}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ccio}
+      MYSQL_USER: ${MYSQL_USER:-majesticflame}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-djz123456}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - ./docker-mysql/mysql/data:/var/lib/mysql
+      - ./docker-mysql/mysql/conf:/etc/mysql/conf.d
+    ports:
+      - "3306:3306"
+    networks:
+      - platform-net
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - MYSQL_HOST=mysql
+      - MYSQL_USER=${MYSQL_USER:-majesticflame}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-djz123456}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-ccio}
+    depends_on:
+      - mysql
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./web:/usr/src/app/web:ro
+      - ./config:/usr/src/app/config:ro
+      - ./definitions:/usr/src/app/definitions:ro
+    networks:
+      - platform-net
+
+  yolov8:
+    build:
+      context: .
+      dockerfile: plugins/yolov8_serve/Dockerfile.yolov8
+    restart: unless-stopped
+    environment:
+      - MODEL_DIR=/models
+    volumes:
+      - ./models:/models:ro
+    ports:
+      - "9001:9001"
+    networks:
+      - platform-net
+
+  modelsend:
+    build:
+      context: ./modelsend
+    restart: unless-stopped
+    depends_on:
+      - mysql
+      - web
+    environment:
+      - NODE_ENV=production
+      - MYSQL_HOST=mysql
+      - MYSQL_USER=${MYSQL_USER:-majesticflame}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-djz123456}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-ccio}
+    networks:
+      - platform-net
+
+networks:
+  platform-net:
+    driver: bridge

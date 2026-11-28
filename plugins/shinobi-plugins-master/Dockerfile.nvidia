@@ -1,0 +1,84 @@
+# Use NVIDIA CUDA base image
+FROM ubuntu:jammy
+
+# Set arguments for plugin directory and additional configuration
+ENV DEBIAN_FRONTEND=noninteractive
+ARG PLUGIN_DIR=tensorflow-4-1-0
+ARG ADDITIONAL_PACKAGES=
+ARG PLUGIN_KEY=
+
+# Set the working directory
+WORKDIR /usr/src/app
+
+# Install base packages and check if Node.js is installed, else install it
+RUN apt-get update && apt-get install -y \
+    build-essential git curl jq wget sudo ca-certificates gnupg ffmpeg libgl1 ${ADDITIONAL_PACKAGES} && \
+    mkdir -p /etc/apt/keyrings && \
+    if ! command -v node > /dev/null; then \
+        curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg && \
+        echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list && \
+        apt-get update -y --fix-missing && \
+        apt-get upgrade -y && \
+        apt-get install nodejs -y; \
+    fi
+
+# Install NVIDIA and CUDA packages
+RUN wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2004/x86_64/cuda-ubuntu2004.pin --no-verbose
+RUN sudo mv cuda-ubuntu2004.pin /etc/apt/preferences.d/cuda-repository-pin-600
+RUN echo "Downloading CUDA Toolkit..."
+RUN wget https://developer.download.nvidia.com/compute/cuda/11.2.0/local_installers/cuda-repo-ubuntu2004-11-2-local_11.2.0-460.27.04-1_amd64.deb -O cuda.deb --no-verbose
+RUN sudo dpkg -i cuda.deb
+RUN sudo apt-key add /var/cuda-repo-ubuntu2004-11-2-local/7fa2af80.pub
+RUN sudo apt-get update
+RUN sudo apt-get -y install cuda-toolkit-11-2
+# Arguments for keyboard configuration
+ARG NVIDIA_KB_MODEL=pc105
+ARG NVIDIA_KB_LAYOUT=us
+
+# Install debconf-utils to use debconf-set-selections
+RUN apt-get update && apt-get install -y debconf-utils
+
+# Preconfigure settings to avoid prompts during installation
+RUN echo "keyboard-configuration keyboard-configuration/modelcode select ${NVIDIA_KB_MODEL}" | debconf-set-selections && \
+    echo "keyboard-configuration keyboard-configuration/layoutcode select ${NVIDIA_KB_LAYOUT}" | debconf-set-selections
+
+# Install NVIDIA driver without interactive prompts
+RUN echo "Installing nvidia-driver-515-server" && \
+    apt-get update && \
+    apt-get install -y nvidia-driver-515-server
+
+RUN wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu1804/x86_64/libcudnn8_8.1.1.33-1+cuda11.2_amd64.deb -O cuda-dnn.deb --no-verbose
+RUN sudo dpkg -i cuda-dnn.deb
+RUN wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu1804/x86_64/libcudnn8-dev_8.1.1.33-1+cuda11.2_amd64.deb -O cuda-dnn-dev.deb --no-verbose
+RUN sudo dpkg -i cuda-dnn-dev.deb
+RUN echo "-- Cleaning Up --"
+RUN sudo rm cuda.deb
+RUN sudo rm cuda-dnn.deb
+RUN sudo rm cuda-dnn-dev.deb
+
+
+# Copy and set up plugins
+COPY plugins ./plugins
+ENV PLUGIN_DIR=${PLUGIN_DIR}
+ADD https://gitlab.com/Shinobi-Systems/Shinobi/-/raw/master/plugins/pluginBase.js plugins/${PLUGIN_DIR}/
+ADD https://gitlab.com/Shinobi-Systems/Shinobi/-/raw/master/plugins/pluginCheck.js plugins/${PLUGIN_DIR}/
+ADD https://gitlab.com/Shinobi-Systems/Shinobi/-/raw/master/tools/modifyConfigurationForPlugin.js tools/
+WORKDIR /usr/src/app/plugins/${PLUGIN_DIR}
+
+# Run installation scripts or npm install
+RUN if [ -f INSTALL.sh ]; then \
+        printf 'y\n' | sh INSTALL.sh; \
+    elif [ -f ../tools/INSTALL.sh ]; then \
+        printf 'y\n' | sh ../tools/INSTALL.sh; \
+    else \
+        npm install; \
+    fi
+
+# Install specific npm packages
+RUN npm install moment@2.29.4 express@4.17.1 node-fetch@2.6.7 form-data@4.0.0
+
+# Copy and set the entrypoint script
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]

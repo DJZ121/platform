@@ -1,0 +1,105 @@
+<main class="container page-tab pt-3" id="tab-logViewer">
+    <form class="dark row">        
+        <!-- ✅ 新增一个日志显示模块 -->
+        <div class="col-12 mt-4">
+            <div class="card">
+                <div class="card-header">
+                    <strong>我的日志输出</strong>
+                </div>
+                <div class="card-body">
+                    <pre id="myCustomLog" style="max-height: 400px; overflow-y: auto; background-color: #000; color: #0f0; padding: 10px;">等待加载日志...</pre>
+                    <!-- ✅ 添加两个按钮：刷新 + 自动保存 -->
+                    <button class="btn btn-primary mt-2" onclick="loadMyLog()">刷新日志</button>
+                    <button class="btn btn-success mt-2 ml-2" onclick="toggleAutoSave(this)">开始自动保存</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ✅ 暂停日志按钮保留 -->
+        <button class="btn btn-secondary mt-2 ml-2" onclick="toggleLogPause(this)">暂停实时日志</button>
+    </form>
+
+    <script src="<%-window.libURL%>assets/js/bs5.logViewer.js"></script>
+    <script>
+    const logBox = document.getElementById('myCustomLog');
+    let logPaused = false;
+    let autoSave = false;
+    let saveLogBuffer = [];
+    let ws = new WebSocket('ws://10.147.30.250:7088'); // 替换为你的 WebSocket 服务地址
+
+    ws.onopen = function() {
+        appendLog('✅ 已连接到检测服务...');
+    };
+
+    ws.onerror = function() {
+        appendLog('❌ WebSocket 连接错误！');
+    };
+
+    ws.onclose = function() {
+        appendLog('🔌 WebSocket 已断开...');
+    };
+
+    ws.onmessage = function(event) {
+        if (logPaused) return;
+        const data = JSON.parse(event.data);
+        data.detections.forEach(det => {
+            const line = `[${det.time}] ${det.class} (${det.confidence})`;
+            appendLog(line);
+            if (autoSave) {
+                saveLogBuffer.push(line);
+            }
+        });
+    };
+
+    function appendLog(text) {
+        logBox.textContent += `\n${text}`;
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function loadMyLog() {
+        appendLog(`[${new Date().toLocaleTimeString()}] ⏳ 手动刷新日志...`);
+    }
+
+    function toggleLogPause(button) {
+        logPaused = !logPaused;
+        button.textContent = logPaused ? "恢复实时日志" : "暂停实时日志";
+        appendLog(`[${new Date().toLocaleTimeString()}] ${logPaused ? '⏸ 已暂停日志刷新' : '▶️ 恢复日志刷新'}`);
+    }
+
+    // ✅ 自动保存逻辑（每5秒上传一次 saveLogBuffer）
+    function uploadLogPeriodically() {
+        setInterval(() => {
+            if (!autoSave || saveLogBuffer.length === 0) return;
+
+            const formData = new FormData();
+            formData.append("log", saveLogBuffer.join("\n"));
+
+            fetch("http://10.147.30.250:5005/save_log", {
+                method: "POST",
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === "ok") {
+                    appendLog(`[${new Date().toLocaleTimeString()}] ✅ 自动保存成功: ${data.path}`);
+                    saveLogBuffer = []; // 清空
+                } else {
+                    appendLog(`[${new Date().toLocaleTimeString()}] ❌ 保存失败: ${data.msg}`);
+                }
+            })
+            .catch(err => {
+                appendLog(`[${new Date().toLocaleTimeString()}] ❌ 上传出错: ${err}`);
+            });
+        }, 5005);
+    }
+
+    // ✅ 控制是否开启自动保存
+    function toggleAutoSave(button) {
+        autoSave = !autoSave;
+        button.textContent = autoSave ? "停止自动保存" : "开始自动保存";
+        appendLog(`[${new Date().toLocaleTimeString()}] ${autoSave ? '✅ 自动保存已启动' : '⏹ 自动保存已关闭'}`);
+    }
+
+    uploadLogPeriodically(); // 启动自动上传定时器
+    </script>
+</main>

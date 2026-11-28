@@ -1,0 +1,184 @@
+<main class="container page-tab pt-3" id="tab-logViewer">
+    <form class="dark row" id="logContainer">
+        <!-- 插件模块日志卡片将动态插入这里 -->
+    </form>
+
+    <script>
+const logConfigs = {};
+const autoSaveBuffers = {};
+const logPausedStates = {};
+let cameraMap = {};  // 监控器ID到插件名的映射
+let portMap = {};    // 插件名到端口的映射
+let selectElement = null;
+
+async function initLogViewer() {
+    try {
+        cameraMap = {};
+        portMap = {};
+        document.getElementById('logContainer').innerHTML = ''; // 清空所有日志卡片
+        if (selectElement) selectElement.remove();
+
+        const [monitorsRes, portsRes] = await Promise.all([
+            fetch('http://10.147.30.78:5000/api/get-monitors'),
+            fetch('http://10.147.30.78:8106/api/log_ports'),
+        ]);
+
+        const cameras = await monitorsRes.json();
+        const logPorts = await portsRes.json();
+
+        // 构建映射表
+        cameras.forEach(c => {
+            cameraMap[c.monitor_id] = { name: c.name, plugin: c.plugin };
+        });
+        Object.assign(portMap, logPorts);
+
+        // 相机选择下拉框
+        selectElement = document.createElement('div');
+        selectElement.className = 'd-flex align-items-center gap-2 mb-3';
+
+        const select = document.createElement('select');
+        select.id = 'camera-log-select';
+        select.className = 'form-select';
+        select.style.maxWidth = '300px';
+        select.innerHTML = '<option value="">请选择一个相机查看日志</option>';
+        for (const id in cameraMap) {
+            const cam = cameraMap[id];
+            select.innerHTML += `<option value="${id}">${cam.name}</option>`;
+        }
+
+        const refreshBtn = document.createElement('button');
+        refreshBtn.textContent = '🔁 刷新相机列表';
+        refreshBtn.className = 'btn btn-sm btn-outline-primary';
+        refreshBtn.onclick = () => initLogViewer();
+
+        selectElement.appendChild(select);
+        selectElement.appendChild(refreshBtn);
+        document.getElementById('logContainer').prepend(selectElement);
+
+        select.addEventListener('change', () => {
+            const monitorId = select.value;
+            if (!monitorId) return;
+
+            const { plugin, name } = cameraMap[monitorId];
+            const port = portMap[plugin];
+            if (!port) return alert(`插件 ${plugin} 未配置端口`);
+
+            if (logConfigs[monitorId]) return; // 已连接则跳过
+
+            const ws = new WebSocket(`ws://10.147.30.78:${port}`);
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (!data.detections || data.detections.length === 0) return;
+
+                if (!logConfigs[monitorId]) {
+                    createLogCard(monitorId, name, port);
+                    logConfigs[monitorId] = true;
+                }
+
+                if (logPausedStates[monitorId]) return;
+                const logBox = document.getElementById(`log-${monitorId}`);
+                data.detections.forEach(det => {
+                    const line = `[${det.time}] ${det.class} (${det.confidence})`;
+                    logBox.textContent += `\n${line}`;
+                    logBox.scrollTop = logBox.scrollHeight;
+                    if (autoSaveBuffers[monitorId]) {
+                        autoSaveBuffers[monitorId].push(line);
+                    }
+                });
+            };
+            ws.onerror = () => console.error(`❌ WebSocket连接失败: ${plugin}:${port}`);
+            ws.onclose = () => console.log(` WebSocket连接关闭: ${plugin}:${port}`);
+        });
+
+        uploadLogForCameras();
+
+    } catch (err) {
+        alert('❌ 加载日志配置失败');
+        console.error(err);
+    }
+}
+
+function createLogCard(monitorId, cameraName, port) {
+    const container = document.getElementById('logContainer');
+    const card = document.createElement('div');
+    card.className = 'col-12 mt-4';
+    card.innerHTML = `
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>相机 ${cameraName}（端口 ${port}）日志</strong>
+                <div>
+                    <button class="btn btn-sm btn-primary" onclick="refreshLog('${monitorId}')">刷新</button>
+                    <button class="btn btn-sm btn-success ms-2" onclick="toggleAutoSave('${monitorId}', this)">开始自动保存</button>
+                    <button class="btn btn-sm btn-secondary ms-2" onclick="toggleLogPause('${monitorId}', this)">暂停日志</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <pre id="log-${monitorId}" style="max-height: 400px; overflow-y: auto; background-color: #000; color: #0f0; padding: 10px;">
+[${new Date().toLocaleTimeString()}] ✅ 正在监听相机 ${cameraName} 日志中...
+                </pre>
+            </div>
+        </div>
+    `;
+    container.appendChild(card);
+    logPausedStates[monitorId] = false;
+}
+
+function refreshLog(monitorId) {
+    const logBox = document.getElementById(`log-${monitorId}`);
+    logBox.textContent += `\n[${new Date().toLocaleTimeString()}] ⏳ 手动刷新日志...`;
+    logBox.scrollTop = logBox.scrollHeight;
+}
+
+function toggleLogPause(monitorId, btn) {
+    logPausedStates[monitorId] = !logPausedStates[monitorId];
+    btn.textContent = logPausedStates[monitorId] ? "恢复日志" : "暂停日志";
+    const logBox = document.getElementById(`log-${monitorId}`);
+    logBox.textContent += `\n[${new Date().toLocaleTimeString()}] ${logPausedStates[monitorId] ? '⏸ 已暂停' : '▶️ 恢复'}日志刷新`;
+}
+
+function toggleAutoSave(monitorId, btn) {
+    if (autoSaveBuffers[monitorId]) {
+        delete autoSaveBuffers[monitorId];
+        btn.textContent = "开始自动保存";
+    } else {
+        autoSaveBuffers[monitorId] = [];
+        btn.textContent = "停止自动保存";
+    }
+    const logBox = document.getElementById(`log-${monitorId}`);
+    logBox.textContent += `\n[${new Date().toLocaleTimeString()}] ${autoSaveBuffers[monitorId] ? '✅ 自动保存已开启' : '⏹ 自动保存已关闭'}`;
+}
+
+function uploadLogForCameras() {
+    setInterval(() => {
+        Object.entries(autoSaveBuffers).forEach(([monitorId, buffer]) => {
+            if (!buffer.length) return;
+            const formData = new FormData();
+            formData.append("log", buffer.join("\n"));
+
+            fetch("http://10.147.30.78:5005/save_log", {
+                method: "POST",
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                const logBox = document.getElementById(`log-${monitorId}`);
+                if (data.status === "ok") {
+                    logBox.textContent += `\n[${new Date().toLocaleTimeString()}] ✅ 保存成功: ${data.path}`;
+                    autoSaveBuffers[monitorId] = [];
+                } else {
+                    logBox.textContent += `\n[${new Date().toLocaleTimeString()}] ❌ 保存失败: ${data.msg}`;
+                }
+                logBox.scrollTop = logBox.scrollHeight;
+            })
+            .catch(err => {
+                const logBox = document.getElementById(`log-${monitorId}`);
+                logBox.textContent += `\n[${new Date().toLocaleTimeString()}] ❌ 上传错误: ${err.message}`;
+                logBox.scrollTop = logBox.scrollHeight;
+            });
+        });
+    }, 5005);
+}
+
+window.onload = initLogViewer;
+</script>
+</main>

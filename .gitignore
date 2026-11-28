@@ -1,0 +1,29 @@
+.fuse_hidden*
+
+# Ignore common image formats (per user request)
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.gif
+*.tiff
+*.webp
+
+# Ignore common model/checkpoint formats
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.bin
+*.t7
+
+# Ignore any runtime or generated media folders
+cases/
+images/
+labels/
+
+# Logs and temp
+*.log
+tmp/
+temp/

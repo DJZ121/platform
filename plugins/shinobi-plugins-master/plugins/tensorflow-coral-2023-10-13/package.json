@@ -1,0 +1,55 @@
+{
+  "name": "shinobi-coral",
+  "version": "1.0.0",
+  "description": "Coral Edge TPU N-API Module and Plugin for Shinobi",
+  "main": "shinobi-coral.js",
+  "bin": "shinobi-coral.js",
+  "scripts": {
+    "test": "node test.js",
+    "startup": "pm2 start shinobi-coral.js && pm2 save",
+    "unstartup": "pm2 delete shinobi-coral && pm2 save",
+    "build": "node-gyp configure build --verbose",
+    "rebuild": "node-gyp configure build --verbose",
+    "reset": "sed -i 's/\r$//' tools/INSTALL-reset.sh && sh tools/INSTALL-reset.sh",
+    "preinstall": "sed -i 's/\r$//' tools/preinstall.sh && sh tools/preinstall.sh",
+    "postinstall": "sed -i 's/\r$//' tools/postinstall.sh && sh tools/postinstall.sh"
+  },
+  "author": "Moinul Alam, Shinobi Systems",
+  "license": "CUSTOM",
+  "dependencies": {
+    "cws": "^2.0.0",
+    "express": "^4.16.4",
+    "image-size": "^1.1.1",
+    "node-addon-api": "^7.0.0",
+    "node-pre-gyp": "^0.17.0",
+    "socket.io": "^4.8.0",
+    "socket.io-client": "^4.8.0"
+  },
+  "addCmd": {
+    "install-plugin": {
+      "name": "install-plugin",
+      "title": "Install Plugin and Drivers (Debian-based, Ubuntu)",
+      "cmd": "npm i"
+    },
+    "install-cleanup": {
+      "name": "install-reset",
+      "title": "Reset Installation Dependencies",
+      "cmd": "npm run reset"
+    },
+    "build-reset": {
+      "name": "build-reset",
+      "title": "Reset Plugin Build Directories",
+      "cmd": "npm run reset"
+    },
+    "install-drivers": {
+      "name": "install-drivers",
+      "title": "Install Google Coral TPU Drivers (Debian-based, Ubuntu)",
+      "cmd": "sh tools/INSTALL-coral.sh"
+    },
+    "test-plugin": {
+      "name": "test-plugin",
+      "title": "Test Object Detector",
+      "cmd": "node tools/test.js"
+    }
+  }
+}

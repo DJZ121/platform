@@ -1,0 +1,47 @@
+{
+   "name": "shinobi-tensorflow",
+   "author": "Shinob Systems, Moinul Alam",
+   "version": "1.0.5",
+   "description": "Object Detection plugin based on @tensorflow/tfjs-node",
+   "main": "shinobi-tensorflow.js",
+   "dependencies": {
+      "@tensorflow-models/coco-ssd": "2.2.1",
+      "@tensorflow/tfjs": "2.3.0",
+      "@tensorflow/tfjs-backend-cpu": "2.3.0",
+      "@tensorflow/tfjs-backend-webgl": "2.3.0",
+      "@tensorflow/tfjs-converter": "2.3.0",
+      "@tensorflow/tfjs-core": "2.3.0",
+      "@tensorflow/tfjs-layers": "2.3.0",
+      "@tensorflow/tfjs-node-gpu": "file:tfjs-tfjs-v2.3.0/tfjs-node-gpu",
+      "alea": "^1.0.1",
+      "dotenv": "^8.6.0",
+      "express": "4.16.2",
+      "moment": "2.19.2",
+      "random-seedable": "^1.0.8",
+      "seedrandom": "2.4.3",
+      "rimraf": "^3.0.2",
+      "socket.io": "^4.8.0",
+      "socket.io-client": "^4.8.0",
+      "xor128": "^0.1.0"
+   },
+   "bin": "shinobi-tensorflow.js",
+   "scripts": {
+      "package": "pkg package.json -t linux,macos,win --out-path dist",
+      "package-x64": "pkg package.json -t linux-x64,macos-x64,win-x64 --out-path dist/x64",
+      "package-x86": "pkg package.json -t linux-x86,macos-x86,win-x86 --out-path dist/x86",
+      "package-armv6": "pkg package.json -t linux-armv6,macos-armv6,win-armv6 --out-path dist/armv6",
+      "package-armv7": "pkg package.json -t linux-armv7,macos-armv7,win-armv7 --out-path dist/armv7",
+      "package-arm64": "pkg package.json -t linux-arm64,macos-arm64,win-arm64 --out-path dist/arm64",
+      "package-all": "npm run package && npm run package-x64 && npm run package-x86 && npm run package-armv6 && npm run package-armv7 && npm run package-arm64"
+   },
+   "pkg": {
+      "targets": [
+         "node16"
+      ],
+      "scripts": [
+         "../pluginBase.js"
+      ],
+      "assets": []
+   },
+   "disabled": false
+}

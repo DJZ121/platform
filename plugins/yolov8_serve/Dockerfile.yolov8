@@ -1,0 +1,19 @@
+FROM python:3.10-slim
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    git \
+    wget \
+    libgl1 \
+ && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements if present
+COPY plugins/yolov8_serve/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY plugins/yolov8_serve/ .
+
+ENV PYTHONUNBUFFERED=1
+EXPOSE 9001
+CMD ["python", "serve.py"]

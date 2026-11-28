@@ -1,0 +1,83 @@
+version: "3.9"
+
+services:
+  mysql:
+    image: mysql:5.7
+    container_name: shinobi-mysql
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ccio}
+      MYSQL_USER: ${MYSQL_USER:-majesticflame}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_me_user}
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - ./docker-mysql/mysql/data:/var/lib/mysql
+      - ./docker-mysql/mysql/conf:/etc/mysql/conf.d
+      - ./docker-mysql/mysql/logs:/var/log/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-change_me_root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  shinobi:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        EXCLUDE_DB: "true"
+    image: shinobi-local:latest
+    container_name: shinobi-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      DB_DISABLE_INCLUDED: "true"
+      DB_TYPE: "mysql"
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: ${MYSQL_USER:-majesticflame}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-change_me_user}
+      DB_DATABASE: ${MYSQL_DATABASE:-ccio}
+      PLUGIN_KEYS: ${PLUGIN_KEYS:-{}}
+      SSL_ENABLED: ${SSL_ENABLED:-false}
+      SUBSCRIPTION_ID: ${SUBSCRIPTION_ID:-sub_XXXXXXXXXXXX}
+    ports:
+      - "${SHINOBI_PORT:-8080}:8080"
+    volumes:
+      - ../config:/config
+      - ../videos:/home/Shinobi/videos
+      - ../videos2:/home/Shinobi/videos2
+      - ../plugins:/home/Shinobi/plugins
+      - ../libs/customAutoLoad:/home/Shinobi/libs/customAutoLoad
+      - /etc/localtime:/etc/localtime:ro
+      - /dev/shm/shinobiStreams:/dev/shm/streams
+
+  mediamtx:
+    build:
+      context: .
+      dockerfile: Dockerfile.mediamtx
+    image: mediamtx-local:latest
+    container_name: mediamtx-rtsp
+    restart: unless-stopped
+    volumes:
+      # Mount the mediamtx binary from host
+      - /mnt/datadisk/djz/mediamtx_v1.11.3_linux_amd64/mediamtx:/mediamtx_bin/mediamtx:ro
+      # Mount configuration files
+      - ./mediamtx_8554.yml:/etc/mediamtx/mediamtx_8554.yml:ro
+      - ./mediamtx_8555.yml:/etc/mediamtx/mediamtx_8555.yml:ro
+    ports:
+      # RTSP ports
+      - "8554:8554"
+      - "9554:9554"
+      # RTP/RTCP ports (UDP)
+      - "8010:8010/udp"
+      - "8011:8011/udp"
+      - "9010:9010/udp"
+      - "9011:9011/udp"

@@ -1,0 +1,161 @@
+<main class="container page-tab" id="tab-monitorsList">
+  <div class="my-3 px-3 pt-3 <%- define.Theme.isDark ? 'bg-dark text-white' : 'bg-light' %> rounded shadow-sm">
+    <h4 class="mb-3 pb-3 <%- define.Theme.isDark ? 'text-white' : '' %> border-bottom-dotted border-color-blue d-flex flex-row">
+        <div style="flex:8">
+            <%- lang['Monitors'] %>
+        </div>
+    </h4>
+    
+    <!-- 主按钮 -->
+    <div class="mb-3">
+      <button id="searchAvailableCamerasBtn" class="btn btn-info me-2">
+        <i class="fa fa-binoculars"></i> 查找所有可用相机
+      </button>
+      <button id="showCameraOptionsBtn" class="btn btn-success">
+        <i class="fa fa-search"></i> 选择相机
+      </button>
+    </div>
+    <!-- 隐藏的子按钮区域 -->
+    <div id="cameraOptions" style="display: none;" class="mb-3">
+      <button id="cameraA" class="btn btn-primary me-2">停机坪</button>
+      <button id="cameraB" class="btn btn-primary me-2">停车坪</button>
+      <button id="cameraC" class="btn btn-primary me-2">斜视角</button>
+      <button id="cameraSTOP" class="btn btn-primary me-2">停止所有相机</button>
+    </div>
+
+    <div id="monitorsListRows" class="row"></div>
+  </div>
+  <div style="margin-bottom: 50px;"></div>
+  <h4 class="sticky-bar p-3 d-flex flex-row">
+      <div style="flex:2" class="dark">
+          <select class="form-control form-control-sm btn-default" id="multi_mon_api_key_selector">
+              <option value="<%- $user.auth_token %>" selected><%-lang['Session Key']%></option>
+              <optgroup label="<%- lang['API Keys'] %>"></optgroup>
+          </select>
+      </div>
+      <div class="pl-2">
+          <input class="form-check-input no-abs" type="checkbox" id="multimon_select_all">
+      </div>
+      <div class="pl-2">
+          <div class="dropdown">
+            <button class="btn btn-sm btn-primary dropdown-toggle" type="button" id="monitorsListOptions" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="fa fa-bars"></i>
+            </button>
+            <ul class="dropdown-menu <%- `${define.Theme.isDark ? 'dropdown-menu-dark bg-dark text-white' : 'bg-light text-dark'}` %> shadow-lg" aria-labelledby="monitorsListOptions">
+              <li><a class="dropdown-item export-selected-monitor-settings cursor-pointer"><%- lang.Export %></a></li>
+              <li><a class="dropdown-item delete-selected-monitor-settings cursor-pointer"><%- lang.Delete %></a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item import-monitor-settings cursor-pointer"><%- lang.Import %></a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item open-monitor-settings cursor-pointer"><%- lang['Add New'] %></a></li>
+            </ul>
+          </div>
+      </div>
+  </h4>
+</main>
+<script src="<%-window.libURL%>assets/js/bs5.monitorsList.js"></script>
+<script>
+function toggleCameraOptions() {
+  const options = document.getElementById('cameraOptions');
+  const button = document.getElementById('showCameraOptionsBtn');
+
+  if (options.style.display === 'none') {
+    options.style.display = 'block';
+    button.innerHTML = '<i class="fa fa-chevron-up"></i> 收起';
+  } else {
+    options.style.display = 'none';
+    button.innerHTML = '<i class="fa fa-search"></i> 选择相机';
+  }
+}
+// 点击"查找所有可用相机"按钮，搜索 Basler GigE 相机
+document.getElementById('searchAvailableCamerasBtn').onclick = () => {
+  const button = document.getElementById('searchAvailableCamerasBtn');
+  const originalHTML = button.innerHTML;
+  button.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 搜索中...';
+  button.disabled = true;
+
+  fetch('http://10.147.30.78:5000/api/search-cameras', {
+    method: 'GET'
+  })
+  .then(res => res.json())
+  .then(data => {
+    button.innerHTML = originalHTML;
+    button.disabled = false;
+    
+    if (data.status === 'success' && data.cameras) {
+      if (data.cameras.length === 0) {
+        alert('未找到可用的 Basler GigE 相机');
+      } else {
+        const cameraList = data.cameras.map((cam, idx) => 
+          `${idx + 1}. ${cam.model_name} (IP: ${cam.ip_address})`
+        ).join('\n');
+        alert(`找到 ${data.cameras.length} 个可用相机：\n\n${cameraList}`);
+      }
+    } else {
+      alert('搜索失败：' + (data.message || '未知错误'));
+    }
+  })
+  .catch(err => {
+    button.innerHTML = originalHTML;
+    button.disabled = false;
+    alert('搜索相机出错：' + err.message);
+  });
+};
+  // 点击“选择相机”按钮，显示子按钮区域
+  document.getElementById('showCameraOptionsBtn').onclick = toggleCameraOptions;
+  document.getElementById('cameraA').onclick = () => {
+    fetch('http://10.147.30.78:5005/start_baslera_stream', {
+      method: 'POST'
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'started') {
+        alert('推流已启动，RTSP地址：' + data.rtsp);
+      } else {
+        alert('启动失败：' + data.message);
+      }
+    });
+  };
+  document.getElementById('cameraB').onclick = () => {
+    fetch('http://10.147.30.78:5010/start_baslerb_stream', {
+      method: 'POST'
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'started') {
+        alert('推流已启动，RTSP地址：' + data.rtsp);
+      } else {
+        alert('启动失败：' + data.message);
+      }
+    });
+  };
+  document.getElementById('cameraC').onclick = () => {
+    fetch('http://10.147.30.78:5015/start_baslerc_stream', {
+      method: 'POST'
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'started') {
+        alert('推流已启动，RTSP地址：' + data.rtsp);
+      } else {
+        alert('启动失败：' + data.message);
+      }
+    });
+  };
+  document.getElementById('cameraSTOP').onclick = () => {
+    fetch('http://10.147.30.78:5011/kill', {
+      method: 'GET'
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'completed') {
+        const killedList = data.killed.map(k => `PID: ${k.pid}`).join('\n') || '无进程被终止';
+        alert('相机已全部停止。\n' + killedList);
+      } else {
+        alert('终止失败：' + (data.message || '未知错误'));
+      }
+    });
+  };
+</script>
+
+

@@ -1,0 +1,11 @@
+{
+    "plug": "OpenLPR",
+    "apiHost": "http://localhost:5000",
+    "host": "localhost",
+    "port": 8080,
+    "hostPort": 8084,
+    "key": "1234567890",
+    "mode": "client",
+    "type": "detector",
+    "enabled": false
+}

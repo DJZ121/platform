@@ -1,0 +1,97 @@
+<main class="container page-tab pt-3" id="tab-monitorSettings">
+    <form>
+        <div class="dark">
+                        <% 
+                            const hiddenMonitorSettingsPatterns = [
+                                    /日志记录|log\s*viewer|log\b|logging/i,
+                                    /通知|notification|notify|alert/i,
+                                    /复制设置|copy\s*settings|copy\b/i,
+                                    /控制面板|control\s*panel|control\b/i,
+                                    /延时摄影|timelapse/i,
+                                    /JPEG接口|mjpeg|jpeg/i
+                            ]
+                            const hiddenMonitorSettingsFieldPatterns = [
+                                /detail=max_keep_days/i,
+                                /detail=dir$/i,
+                                /detail=ptz_id/i,
+                                /detail=auto_compress_videos/i,
+                                /detail=geolocation/i,
+                                /monitor-settings-monitor-map-container/i
+                            ]
+                            function shouldHideMonitorSettingBlock(blockKey, block){
+                                    const haystack = [blockKey, block && block.name, block && block.id, block && block.label, block && block.title]
+                                            .filter(Boolean)
+                                            .join(' ')
+                                    return hiddenMonitorSettingsPatterns.some((pattern) => pattern.test(haystack))
+                            }
+                            function shouldHideMonitorSettingField(field){
+                                const haystack = [field && field.name, field && field.id, field && field.field, field && field.title]
+                                    .filter(Boolean)
+                                    .join(' ')
+                                return hiddenMonitorSettingsFieldPatterns.some((pattern) => pattern.test(haystack))
+                            }
+                            function sanitizeMonitorSettingBlock(block){
+                                if(!block || !Array.isArray(block.info))return block
+                                const filteredInfo = block.info.filter((field) => !shouldHideMonitorSettingField(field))
+                                return Object.assign({}, block, {info: filteredInfo})
+                            }
+                        %>
+                        <%  Object.keys(define['Monitor Settings'].blocks).forEach(function(blockKey) { 
+                                    var block = define['Monitor Settings'].blocks[blockKey]
+                                    if(shouldHideMonitorSettingBlock(blockKey, block))return;
+                                var safeBlock = sanitizeMonitorSettingBlock(block)
+                                if(Array.isArray(block.info) && safeBlock.info.length === 0)return;
+                        -%>
+              <%- include('drawBlock', {
+                                theBlock: safeBlock
+                  }) %>
+            <%  }) -%>
+              <div style="margin-bottom: 50px;"></div>
+          </div>
+          <div class="sticky-bar p-3 d-flex flex-row">
+              <div style="flex:2" class="dark">
+                  <select class="form-control form-control-sm btn-default" dropdown_toggle="monedit_user_type" selector="h_us">
+                      <option value="simple" selected><%- lang.Simple %></option>
+                      <option value="advanced"><%- lang.Advanced %></option>
+                  </select>
+              </div>
+              <div class="pl-2">
+                  <div class="dropdown">
+                    <button class="btn btn-sm btn-primary dropdown-toggle" type="button" id="monitorsListOptions" data-bs-toggle="dropdown" aria-expanded="false">
+                      <i class="fa fa-bars"></i>
+                    </button>
+                    <ul class="dropdown-menu shadow-lg <%- `${define.Theme.isDark ? 'dropdown-menu-dark bg-dark text-white' : 'text-dark'}` %>" aria-labelledby="monitorsListOptions">
+                      <li><a class="dropdown-item delete-monitor-in-settings-window cursor-pointer"><%- lang.Delete %></a></li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li><a class="dropdown-item export-from-monitor-settings-window cursor-pointer"><%- lang.Export %></a></li>
+                      <li><a class="dropdown-item import-into-monitor-settings-window cursor-pointer"><%- lang.Import %></a></li>
+                      <li><a class="dropdown-item probe-monitor-settings cursor-pointer"><%- lang.Probe %></a></li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li><a class="dropdown-item add-input-to-monitor-settings cursor-pointer"><%- lang['Add Input Feed'] %></a></li>
+                      <li><a class="dropdown-item add-channel-to-monitor-settings cursor-pointer"><%- lang['Add Channel'] %></a></li>
+                      <li><hr class="dropdown-divider"></li>
+                      <li><a class="dropdown-item reset-monitor-settings-form cursor-pointer"><%- lang['Reset Form'] %></a></li>
+                    </ul>
+                  </div>
+              </div>
+              <div class="pl-2">
+                  <button type="submit" class="btn btn-sm btn-success" style="min-width: 150px"><i class="fa fa-check"></i> <%- lang.Save%></button>
+              </div>
+          </div>
+    </form>
+</main>
+
+<script>
+    var monitorSettingsAdditionalInputMapFieldHtml = `<% Object.keys(define["Monitor Settings Additional Input Map"].blocks).forEach(function(blockKey){ %>
+          <%- include('drawBlock', {
+                theBlock: define["Monitor Settings Additional Input Map"].blocks[blockKey]
+          }) %>
+    <% }) %>`
+</script>
+<script>
+    var monitorSettingsAdditionalStreamChannelFieldHtml = `<% Object.keys(define["Monitor Settings Additional Stream Channel"].blocks).forEach(function(blockKey){ %>
+          <%- include('drawBlock', {
+                theBlock: define["Monitor Settings Additional Stream Channel"].blocks[blockKey]
+          }) %>
+    <% }) %>`
+</script>

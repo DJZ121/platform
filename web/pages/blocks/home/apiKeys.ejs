@@ -1,0 +1,399 @@
+<main class="container page-tab pt-4" id="tab-apiKeys">
+    <style>
+        #tab-apiKeys {
+            --primary: #007bff;
+            --info: #17a2b8;
+            --secondary: #6c757d;
+            --success: #28a745;
+            --warning: #ffc107;
+        }
+
+        #tab-apiKeys .case-page-title {
+            text-align: center;
+            font-size: clamp(1.4rem, 2vw, 2.125rem);
+            font-weight: 700;
+            margin-bottom: clamp(0.9rem, 1.6vw, 1.6rem);
+            color: var(--primary);
+        }
+
+        #tab-apiKeys .case-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+        }
+
+        #tab-apiKeys .case-control,
+        #tab-apiKeys .case-btn {
+            height: clamp(2.2rem, 2.2vw, 2.6rem);
+            padding: 0 clamp(0.7rem, 1.2vw, 1rem);
+            border-radius: 0.4rem;
+            font-size: clamp(0.82rem, 0.95vw, 0.96rem);
+        }
+
+        #tab-apiKeys .case-control {
+            border: 1px solid #ccc;
+            min-width: clamp(9.5rem, 16vw, 15rem);
+            max-width: min(20rem, 42vw);
+        }
+
+        #tab-apiKeys .case-btn {
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        #tab-apiKeys .btn-info { background: var(--info); }
+        #tab-apiKeys .btn-primary { background: var(--primary); }
+        #tab-apiKeys .btn-secondary { background: var(--secondary); }
+        #tab-apiKeys .btn-success { background: var(--success); }
+        #tab-apiKeys .btn-warning { background: var(--warning); }
+
+        #tab-apiKeys #case-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(clamp(140px, 18vw, 220px), 1fr));
+            gap: clamp(8px, 1vw, 14px);
+            background: #f8f9fa;
+            padding: clamp(10px, 1.2vw, 16px);
+            border-radius: 8px;
+            align-items: start;
+        }
+
+        #tab-apiKeys .case-message {
+            grid-column: 1 / -1;
+            color: #999;
+        }
+
+        #tab-apiKeys .img-box {
+            position: relative;
+            width: 100%;
+        }
+
+        #tab-apiKeys .img-select {
+            position: absolute;
+            top: 0.4rem;
+            left: 0.4rem;
+            z-index: 10;
+            transform: scale(clamp(0.95, 1vw, 1.1));
+        }
+
+        #tab-apiKeys .case-image {
+            width: 100%;
+            height: auto;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(0,0,0,0.3);
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            #tab-apiKeys .case-toolbar {
+                justify-content: flex-start;
+            }
+
+            #tab-apiKeys .case-control,
+            #tab-apiKeys .case-btn {
+                flex: 1 1 calc(50% - 0.6rem);
+                min-width: 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #tab-apiKeys .case-control,
+            #tab-apiKeys .case-btn {
+                flex: 1 1 100%;
+            }
+        }
+    </style>
+
+    <!-- 页面标题 -->
+    <div class="page-title case-page-title">
+        📂 案例库浏览
+    </div>
+
+    <!-- 操作栏 -->
+    <div class="case-toolbar">
+        <button id="reload-folders" class="case-btn btn-info">
+            🔄 刷新
+        </button>
+        
+        <select id="data-source" class="case-control">
+            <option value="local">📂 本地案例</option>
+            <option value="public">🌐 公开数据集</option>
+        </select>
+
+        <select id="dataset-select" class="case-control" style="display:none;">
+            <option value="">请选择数据集</option>
+        </select>
+
+        <select id="folder-select" class="case-control">
+            <option value="">请选择日期文件夹</option>
+        </select>
+
+        <button id="load-files" class="case-btn btn-primary">
+            📥 加载图片
+        </button>
+
+        <button id="toggle-type" class="case-btn btn-secondary">
+            🖊️ 查看结果数据
+        </button>
+
+        <button id="make-video" class="case-btn btn-success">
+            🎬 生成视频
+        </button>
+
+        <button id="batch-save" class="case-btn btn-warning">
+            🧾 导出图片
+        </button>
+    </div>
+
+    <!-- 案例展示区 -->
+    <div id="case-container">
+        <p class="case-message">请选择上方文件夹加载图片</p>
+    </div>
+
+    <!-- 图片预览弹窗 -->
+    <div id="case-modal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+               background:rgba(0,0,0,0.8); justify-content:center; align-items:center; z-index:9999;">
+        <img id="case-preview" src=""
+            style="max-width:90%; max-height:90%; border-radius:10px; box-shadow:0 0 20px #000;">
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.7.1/dist/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+
+    <script>
+    window.addEventListener('DOMContentLoaded', function() {
+        const container = document.getElementById('case-container');
+        const modal = document.getElementById('case-modal');
+        const preview = document.getElementById('case-preview');
+        const folderSelect = document.getElementById('folder-select');
+        const reloadBtn = document.getElementById('reload-folders');
+        const loadBtn = document.getElementById('load-files');
+        const toggleTypeBtn = document.getElementById('toggle-type');
+        const makeVideoBtn = document.getElementById('make-video');
+        const batchSaveBtn = document.getElementById('batch-save');
+        const dataSourceSelect = document.getElementById('data-source');
+        const datasetSelect = document.getElementById('dataset-select');
+
+        const PLUGIN_PORT = 8107;
+        const BASE_URL = `${window.location.protocol}//${window.location.hostname}:${PLUGIN_PORT}`;
+
+        let currentType = "raw";
+        let currentFiles = [];
+        let currentSource = 'local';   // local | public
+
+        reloadBtn.addEventListener('click', loadFolders);
+        loadBtn.addEventListener('click', loadFiles);
+        toggleTypeBtn.addEventListener('click', toggleType);
+        makeVideoBtn.addEventListener('click', makeVideo);
+        batchSaveBtn.addEventListener('click', batchSave);
+
+        dataSourceSelect.addEventListener('change', () => {
+            currentSource = dataSourceSelect.value;
+
+            if (currentSource === 'local') {
+                datasetSelect.style.display = 'none';
+                folderSelect.style.display = '';
+                loadFolders();
+                container.innerHTML = '<p class="case-message">请选择日期文件夹加载图片</p>';
+            } else {
+                folderSelect.style.display = 'none';
+                datasetSelect.style.display = '';
+                loadPublicDatasets();
+                container.innerHTML = '<p class="case-message">请选择数据集加载图片</p>';
+            }
+        });
+
+        loadFolders();
+
+        async function loadFolders() {
+            container.innerHTML = '<p class="case-message">加载中...</p>';
+            try {
+                const res = await fetch(`${BASE_URL}/api/list-folders`);
+                const folders = await res.json();
+                folderSelect.innerHTML = '<option value="">请选择日期文件夹</option>';
+                folders.forEach(f => {
+                    const opt = document.createElement('option');
+                    opt.value = f;
+                    opt.textContent = f;
+                    folderSelect.appendChild(opt);
+                });
+                container.innerHTML = '<p class="case-message">请选择文件夹加载图片</p>';
+            } catch (err) {
+                console.error('加载文件夹失败:', err);
+                container.innerHTML = '<p class="case-message" style="color:red;">加载失败，请检查接口</p>';
+            }
+        }
+
+        async function loadPublicDatasets() {
+            datasetSelect.innerHTML = '<option value="">加载中...</option>';
+
+            try {
+                const res = await fetch(`${BASE_URL}/api/public-datasets`);
+                const datasets = await res.json();
+
+                datasetSelect.innerHTML = '<option value="">请选择数据集</option>';
+                datasets.forEach(d => {
+                    const opt = document.createElement('option');
+                    opt.value = d;
+                    opt.textContent = d;
+                    datasetSelect.appendChild(opt);
+                });
+
+            } catch (err) {
+                console.error('加载公开数据集失败:', err);
+                datasetSelect.innerHTML = '<option>加载失败</option>';
+            }
+        }
+
+        async function loadFiles() {
+            container.innerHTML = '<p class="case-message">加载中...</p>';
+
+            try {
+                // ⭐⭐⭐ 新增：公开数据集 + detection
+                if (currentSource === 'public' && currentType === 'detection') {
+                    container.innerHTML = '<p class="case-message" style="color:#666;">该公开数据集暂无标注图片</p>';
+                    currentFiles = [];
+                    return;
+                }
+
+                if (currentSource === 'local') {
+                    const folder = folderSelect.value;
+                    if (!folder) return alert('请先选择文件夹');
+
+                    const res = await fetch(
+                        `${BASE_URL}/api/list-files?folder=${encodeURIComponent(folder)}&type=${currentType}`
+                    );
+                    currentFiles = await res.json();
+
+                } else {
+                    const dataset = datasetSelect.value;
+                    if (!dataset) return alert('请先选择数据集');
+
+                    const res = await fetch(
+                        `${BASE_URL}/api/public-files?dataset=${encodeURIComponent(dataset)}`
+                    );
+                    currentFiles = await res.json();
+                }
+
+                if (!currentFiles.length) {
+                    container.innerHTML = '<p class="case-message" style="color:#666;">暂无图片</p>';
+                    return;
+                }
+
+                renderImages();
+
+            } catch (err) {
+                console.error('加载图片失败:', err);
+                container.innerHTML = '<p class="case-message" style="color:red;">加载失败</p>';
+            }
+        }
+
+        function renderImages() {
+            container.innerHTML = '';
+
+            currentFiles.forEach((f, idx) => {
+                const imgBox = document.createElement('div');
+                imgBox.className = 'img-box';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'img-select';
+
+                const img = document.createElement('img');
+                img.src = currentSource === 'local'
+                    ? `${BASE_URL}/cases/${f}`
+                    : `${BASE_URL}/public_data/${f}`;
+
+                img.loading = 'lazy';
+                img.className = 'case-image';
+                img.onclick = () => showPreview(img.src);
+
+                imgBox.appendChild(checkbox);
+                imgBox.appendChild(img);
+                container.appendChild(imgBox);
+            });
+        }
+
+        function toggleType() {
+            currentType = currentType === "raw" ? "detection" : "raw";
+            toggleTypeBtn.innerText = currentType === "raw" ? "🖊️ 查看标注数据" : "📷 查看原始图像";
+            loadFiles();
+        }
+
+        async function makeVideo() {
+            const folder = folderSelect.value;
+            if (!folder) return alert('请先选择一个文件夹！');
+            const fps = prompt('请输入视频帧率（例如 5、10、15）：', '10');
+            if (!fps || isNaN(fps) || fps <= 0) return alert('请输入有效帧率！');
+
+            try {
+                const res = await fetch(`${BASE_URL}/api/make-video`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ folder, type: currentType, fps: Number(fps) })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    alert(`✅ 视频生成成功！\n保存路径：${data.videoPath}`);
+                    window.open(`${BASE_URL}/cases/${data.videoPath}`, '_blank');
+                } else alert('❌ 视频生成失败: ' + (data.error || '未知错误'));
+            } catch (err) {
+                alert('请求失败，请检查网络');
+            }
+        }
+        
+        async function batchSave() {
+            const folder = folderSelect.value;
+            if (!folder) return alert('请先选择一个文件夹！');
+            if (!currentFiles.length) return alert('请先加载图片！');
+
+            // 第一步：获取所有被勾选的复选框
+            const checks = container.querySelectorAll('input[type="checkbox"]:checked');
+            let selectedFiles = [];
+
+            if (checks.length > 0) {
+                // 有勾选：只取勾选的图片
+                checks.forEach((c) => {
+                    // 找到对应的图片src（复选框的下一个兄弟节点是img元素）
+                    const img = c.nextElementSibling;
+                    if (img) {
+                        selectedFiles.push(img.src);
+                    }
+                });
+            } else {
+                // 无勾选：下载全部图片
+                selectedFiles = currentFiles.map(f => `${BASE_URL}/cases/${f}`);
+            }
+
+            if (selectedFiles.length === 0) {
+                return alert('没有可导出的图片！');
+            }
+
+            // 打包下载逻辑（和原代码一致，无需修改）
+            const zip = new JSZip();
+            const folderZip = zip.folder(folder + '_' + currentType);
+
+            for (const [i, url] of selectedFiles.entries()) {
+                const blob = await fetch(url).then(r => r.blob());
+                folderZip.file(`image_${String(i).padStart(3, '0')}.jpg`, blob);
+            }
+
+            const zipBlob = await zip.generateAsync({ type: 'blob' });
+            saveAs(zipBlob, `${folder}_${currentType}.zip`);
+            alert(`✅ 已打包 ${selectedFiles.length} 张图片`);
+        }
+
+        function showPreview(src) {
+            preview.src = src;
+            modal.style.display = 'flex';
+            modal.onclick = () => modal.style.display = 'none';
+        }
+    });
+    </script>
+</main>

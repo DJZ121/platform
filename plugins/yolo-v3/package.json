@@ -1,0 +1,12 @@
+{  
+    "name": "shinobi-yolov3-plugin",  
+    "version": "1.0.0",  
+    "description": "YOLOv3 Object Detection Plugin for Shinobi CCTV",  
+    "main": "shinobi-yolov3.js",  
+    "dependencies": {  
+        "opencv4nodejs": "^5.6.0",  
+        "socket.io-client": "^4.0.0",  
+        "moment": "^2.29.0",  
+        "canvas": "^2.8.0"  
+    }  
+}

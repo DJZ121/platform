@@ -1,0 +1,54 @@
+{
+  "name": "shinobi-yolov5",
+  "version": "1.0.0",
+  "description": "Yolo V5 N-API Module and Plugin for Shinobi",
+  "main": "shinobi-yolov5.js",
+  "scripts": {
+    "test": "node test.js",
+    "build": "node-gyp configure build --verbose",
+    "rebuild": "node-gyp configure build --verbose",
+    "preinstall": "sh tools/preinstall.sh",
+    "install": "node-gyp configure build --verbose",
+    "postinstall": "sh tools/postinstall.sh"
+  },
+  "author": "Moinul Alam, Shinobi Systems",
+  "license": "CUSTOM",
+  "dependencies": {
+    "canvas": "^3.1.2",
+    "cws": "^2.0.0",
+    "express": "^4.16.4",
+    "node-addon-api": "^7.0.0",
+    "node-pre-gyp": "^0.17.0",
+    "sharp": "^0.34.3",
+    "socket.io": "^4.8.0",
+    "socket.io-client": "^4.8.0",
+    "tesseract.js": "^4.1.2"
+  },
+  "addCmd": {
+    "install-cuda": {
+      "name": "install-cuda",
+      "title": "Install NVIDIA Drivers, CUDNN, CUDA Toolkit (Required for GPU, apt and yum)",
+      "cmd": "sh tools/cuda.sh"
+    },
+    "install-gcc-10": {
+      "name": "install-gcc-10",
+      "title": "Install GCC/G++ 10 (Required, Ubuntu Only)",
+      "cmd": "sh tools/install_gcc.sh"
+    },
+    "install-opencv": {
+      "name": "install-opencv",
+      "title": "Install OpenCV 4.8.0 with CUDA Support (Required)",
+      "cmd": "bash tools/install_opencv.sh"
+    },
+    "test-cuda": {
+      "name": "test-cuda",
+      "title": "Test NVIDIA Drivers",
+      "cmd": "nvidia-smi"
+    },
+    "test-plugin": {
+      "name": "test-plugin",
+      "title": "Test Object Detector",
+      "cmd": "node test.js"
+    }
+  }
+}

@@ -1,0 +1,228 @@
+<main class="page-tab mx-md-n4" id="tab-liveGrid">
+    <div class="grid-stack" id="monitors_live"></div>
+
+    <!-- 悬浮球（能量球） -->
+    <div id="floating-ball" title="点击展开控制面板">⚡</div>
+
+    <!-- 控制面板 -->
+    <div id="floating-panel" style="display: none;">
+        <div id="floating-header">
+            📦 插件控制面板
+            <span id="hide-panel" title="隐藏面板">❌</span>
+        </div>
+
+        <!-- 插件选择 -->
+        <select id="plugin-select" multiple size="3"
+            style="min-width: 160px; max-width: 200px; border-radius: 6px; padding: 4px 8px;
+                   border: none; background-color: white; color: #007bff; font-weight: bold;
+                   box-shadow: 0 0 4px rgba(0, 0, 0, 0.1); margin-bottom: 6px;">
+        </select>
+
+        <!-- 按钮 -->
+        <div style="display: flex; gap: 8px;">
+            <button id="toggle-save"
+                    class="btn"
+                    title="保存图片"
+                    style="width: 48px; height: 48px; background-color: #007bff; color: white;
+                        border: none; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+                        font-size: 20px; cursor: pointer;">
+                💾
+            </button>
+
+            <button class="btn"
+                    id="view-gallery"
+                    title="查看轮播图"
+                    style="width: 48px; height: 48px; background-color: #17a2b8; color: white;
+                        border: none; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+                        font-size: 20px; cursor: pointer;">
+                🖼️
+            </button>
+        </div>
+    </div>
+</main>
+
+<style>
+/* 悬浮球样式 */
+#floating-ball {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 60px;
+    height: 60px;
+    background: radial-gradient(circle at 30% 30%, #00f0ff, #006eff);
+    color: white;
+    font-size: 28px;
+    text-align: center;
+    line-height: 60px;
+    border-radius: 50%;
+    box-shadow: 0 0 20px rgba(0,255,255,0.8);
+    cursor: pointer;
+    z-index: 9999;
+    animation: pulse 1.5s infinite;
+}
+
+/* 面板样式 */
+#floating-panel {
+    position: fixed;
+    top: 100px;
+    right: 100px;
+    background-color: #f8f9fa;
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    z-index: 10000;
+    width: 220px;
+    user-select: none;
+}
+
+/* 面板标题栏 */
+#floating-header {
+    font-weight: bold;
+    font-size: 14px;
+    cursor: move;
+    margin-bottom: 8px;
+    text-align: center;
+    color: #333;
+    position: relative;
+}
+
+/* 隐藏按钮样式 */
+#hide-panel {
+    position: absolute;
+    left: 6px;
+    top: 2px;
+    font-size: 14px;
+    cursor: pointer;
+    color: #888;
+}
+
+/* 悬浮球动画 */
+@keyframes pulse {
+    0% { transform: scale(1); box-shadow: 0 0 8px rgba(0,255,255,0.7); }
+    50% { transform: scale(1.1); box-shadow: 0 0 20px rgba(0,255,255,1); }
+    100% { transform: scale(1); box-shadow: 0 0 8px rgba(0,255,255,0.7); }
+}
+</style>
+
+<script>
+let pluginStatus = {};
+
+async function fetchPlugins() {
+    try {
+        const res = await fetch('http://10.147.31.250:8101/api/log_ports');
+        const data = await res.json();
+        const pluginSelect = document.getElementById('plugin-select');
+        pluginSelect.innerHTML = '';
+
+        Object.keys(data).forEach(plug => {
+            const opt = document.createElement('option');
+            opt.value = plug;
+            opt.innerText = plug;
+            pluginSelect.appendChild(opt);
+            pluginStatus[plug] = false;
+        });
+
+        updateButton();
+    } catch (err) {
+        console.error('插件列表获取失败:', err);
+    }
+}
+
+function updateButton() {
+    const isAnySaving = Object.values(pluginStatus).some(val => val);
+    const btn = document.getElementById('toggle-save');
+    btn.title = isAnySaving ? '停止保存' : '保存图片';
+    btn.style.backgroundColor = isAnySaving ? '#dc3545' : '#007bff';
+    btn.innerText = isAnySaving ? '⛔' : '💾';
+}
+
+document.getElementById('toggle-save').addEventListener('click', async () => {
+    const selected = Array.from(document.getElementById('plugin-select').selectedOptions).map(opt => opt.value);
+    if (!selected.length) return alert('请至少选择一个插件');
+
+    const isCurrentlySaving = selected.some(p => pluginStatus[p]);
+    const enable = !isCurrentlySaving;
+
+    for (const plug of selected) {
+        pluginStatus[plug] = enable;
+        try {
+            await fetch('http://10.147.31.250:8101/toggle-save-image', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ plug, enabled: enable })
+            });
+        } catch (err) {
+            console.error(`插件 ${plug} 请求失败:`, err);
+        }
+    }
+
+    updateButton();
+});
+
+document.getElementById('view-gallery').addEventListener('click', async () => {
+    try {
+        const monitorsRes = await fetch('http://10.147.31.250:8066/list-monitors');
+        const monitors = await monitorsRes.json();
+        if (!monitors.length) return alert('未找到任何监控器');
+
+        // 构建带索引的显示列表
+        const indexedList = monitors.map((m, idx) => `${idx}: ${m}`).join('\n');
+        const input = prompt('选择要查看的监控器（输入对应编号）：\n' + indexedList);
+        if (input === null) return;
+
+        const index = parseInt(input);
+        if (isNaN(index) || index < 0 || index >= monitors.length) {
+            return alert('无效的编号');
+        }
+
+        const selected = monitors[index];
+        const sessionRes = await fetch(`http://10.147.31.250:8066/list-session/${selected}`);
+        const session = await sessionRes.json();
+        if (!session) return alert('未找到有效子目录');
+
+        window.open(`http://10.147.31.250:8066/gallery?monitor=${selected}&session=${session}`, '_blank');
+    } catch (err) {
+        console.error(err);
+        alert('加载失败');
+    }
+});
+
+// 展开/折叠逻辑
+document.getElementById('floating-ball').addEventListener('click', () => {
+    document.getElementById('floating-panel').style.display = 'block';
+    document.getElementById('floating-ball').style.display = 'none';
+});
+
+document.getElementById('hide-panel').addEventListener('click', () => {
+    document.getElementById('floating-panel').style.display = 'none';
+    document.getElementById('floating-ball').style.display = 'block';
+});
+
+// 拖动逻辑
+(function makeDraggable() {
+    const panel = document.getElementById("floating-panel");
+    const header = document.getElementById("floating-header");
+    let offsetX = 0, offsetY = 0, isDragging = false;
+
+    header.addEventListener("mousedown", e => {
+        isDragging = true;
+        offsetX = e.clientX - panel.getBoundingClientRect().left;
+        offsetY = e.clientY - panel.getBoundingClientRect().top;
+        document.body.style.userSelect = "none";
+    });
+
+    document.addEventListener("mousemove", e => {
+        if (!isDragging) return;
+        panel.style.left = (e.clientX - offsetX) + "px";
+        panel.style.top = (e.clientY - offsetY) + "px";
+        panel.style.right = "auto";
+    });
+
+    document.addEventListener("mouseup", () => {
+        isDragging = false;
+        document.body.style.userSelect = "";
+    });
+})();
+
+window.onload = fetchPlugins;
+</script>

@@ -1,0 +1,113 @@
+<div class="card bg-dark text-white border-0 shadow-sm">
+  <div class="card-header d-flex flex-row align-items-center justify-content-between border-secondary">
+    <div>
+      <h5 class="mb-0"><%- lang['Pending Requests'] || '待审核注册' %></h5>
+      <small class="text-muted"><%- lang['Approve or reject multiple registration requests at once.'] || '可批量审核通过或删除待审账号。' %></small>
+    </div>
+    <div class="btn-group">
+      <button type="button" class="btn btn-outline-light btn-sm refresh-pending-requests"><i class="fa fa-refresh"></i> <%- lang['Refresh'] || '刷新' %></button>
+      <button type="button" class="btn btn-success btn-sm approve-selected-pending"><i class="fa fa-check"></i> <%- lang['Approve Selected'] || '批量通过' %></button>
+      <button type="button" class="btn btn-danger btn-sm reject-selected-pending"><i class="fa fa-trash"></i> <%- lang['Reject Selected'] || '批量删除' %></button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-dark table-striped align-middle mb-0" id="pending-requests-table">
+        <thead>
+          <tr>
+            <th style="width:42px"><input type="checkbox" class="select-all-pending"></th>
+            <th><%- lang['Email'] %></th>
+            <th><%- lang['Group Key'] %></th>
+            <th><%- lang['Details'] || '详情' %></th>
+          </tr>
+        </thead>
+        <tbody id="pending-requests-list"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+var pendingRequests = []
+function escapeHtml(text){
+  return String(text || '').replace(/[&<>"']/g, function(character){
+    return ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[character]
+  })
+}
+function summarizePendingDetails(details){
+  if(!details || typeof details !== 'object')return ''
+  var parts = []
+  Object.keys(details).forEach(function(key){
+    if(key === 'pending')return
+    var value = details[key]
+    if(value === '' || value === undefined || value === null)return
+    parts.push(`<span class="badge bg-secondary me-1 mb-1">${escapeHtml(key)}: ${escapeHtml(value)}</span>`)
+  })
+  return parts.join('')
+}
+function drawPendingRequests(){
+  $.get(superApiPrefix + $user.sessionKey + '/accounts/list/pending',function(data){
+    pendingRequests = (data && data.users) ? data.users : []
+    var html = ''
+    pendingRequests.forEach(function(account, index){
+      var details = {}
+      try{ details = JSON.parse(account.details || '{}') }catch(err){}
+      html += `<tr data-index="${index}">
+        <td><input type="checkbox" class="pending-request-select"></td>
+        <td>${escapeHtml(account.mail)}</td>
+        <td><code>${escapeHtml(account.ke)}</code></td>
+        <td>${summarizePendingDetails(details)}</td>
+      </tr>`
+    })
+    if(!html){
+      html = `<tr><td colspan="4" class="text-center text-muted py-4">${lang['No Pending Requests'] || '暂无待审核账号'}</td></tr>`
+    }
+    $('#pending-requests-list').html(html)
+    $('.select-all-pending').prop('checked', false)
+  })
+}
+function getSelectedPendingRequests(){
+  var selected = []
+  $('#pending-requests-list tr').each(function(){
+    var row = $(this)
+    if(row.find('.pending-request-select').is(':checked')){
+      var request = pendingRequests[row.attr('data-index')]
+      if(request)selected.push(request)
+    }
+  })
+  return selected
+}
+function reviewSelectedPending(action){
+  var selected = getSelectedPendingRequests()
+  if(!selected.length)return
+  $.post(superApiPrefix + $user.sessionKey + '/accounts/reviewPending',{
+    data: {
+      action: action,
+      accounts: selected,
+    }
+  },function(data){
+    if(data && data.ok){
+      drawPendingRequests()
+      drawUserList()
+    }
+  })
+}
+$(document).ready(function(){
+  drawPendingRequests()
+  $('.refresh-pending-requests').click(drawPendingRequests)
+  $('.approve-selected-pending').click(function(){
+    reviewSelectedPending('approve')
+  })
+  $('.reject-selected-pending').click(function(){
+    reviewSelectedPending('delete')
+  })
+  $('#pendingRequests').on('change','.select-all-pending',function(){
+    $('#pending-requests-list .pending-request-select').prop('checked', $(this).is(':checked'))
+  })
+})
+</script>
