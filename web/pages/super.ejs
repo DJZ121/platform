@@ -211,7 +211,7 @@ function drawSystemLogs(){
                 $.ccio.tm(4,v,'#logs-list')
             })
         }else{
-            var html = `<div class="mt-3 mb-4"><p><i class="fa fa-4x fa-exclamation-circle text-danger"></i></p><h3>Database is not running or unreachable</h3><p>Please ensure it is started then restart DJZ Vision.</p><p>By default the platform uses <b>MariaDB</b>, an SQL server, as the database engine.</p><p>If you need to install the database files again you may follow <a target="_blank" href="https://shinobi.video/articles/2019-02-22-how-to-install-the-shinobi-database-manually">this article.</a></p></div>`
+            var html = `<div class="mt-3 mb-4"><p><i class="fa fa-4x fa-exclamation-circle text-danger"></i></p><h3>Database is not running or unreachable</h3><p>Please ensure it is started then restart DJZ Vision.</p><p>By default the platform uses <b>MariaDB</b>, an SQL server, as the database engine.</p><p>If you need to install the database files again you may follow <a target="_blank" href="https://github.com/DJZ121/platform/blob/main/README_DOCKER.md">this article.</a></p></div>`
             $('#main-card').html(html)
         }
     })

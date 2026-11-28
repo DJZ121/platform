@@ -9,8 +9,6 @@ DJZ Vision 是杜荐之（DJZ121）搭建的实时视觉工程项目，将 RTSP 
 - **可视化与日志**：在监控界面展示实时视频与检测框，通过 WebSocket 接收检测日志；支持抓拍和回看。
 - **部署与评测**：维护 Docker 部署入口，整理模型登记、评测及结果模块；相关代码位于 `Docker/` 和 `modelsend/`。
 
-项目使用 Shinobi 作为视频监控基础，自己的开发工作集中在检测、结果呈现、评测和部署集成。上游版权与许可见 [LICENSE.md](LICENSE.md) 和 [COPYING.md](COPYING.md)。
-
 ## 从源码搭建
 
 1. 准备能运行 Linux 容器的 Docker 和 Docker Compose，拉取代码。
@@ -38,9 +36,15 @@ DJZ Vision 是杜荐之（DJZ121）搭建的实时视觉工程项目，将 RTSP 
 
 ## English
 
-DJZ Vision is Du Jianzhi's integration of live video ingestion, detection plugins, and browser-based result visualization. The video-monitoring foundation is Shinobi; its original notices are retained.
+DJZ Vision is Du Jianzhi's integration of live video ingestion, detection plugins, and browser-based result visualization.
 
 1. Clone the repository and copy `Docker/.env.example` to `Docker/.env`.
 2. Set the database passwords and optional `PLATFORM_PORT`, then run `docker compose -f Docker/docker-compose.yml up -d --build`.
 3. Open `http://localhost:8080/super` using your configured port. Configure the administrator and create an operator account.
 4. Add an authorized RTSP feed, verify the preview, and configure a compatible detection plugin and its weights. See the [deployment guide](README_DOCKER.md) for the optional RTSP relay.
+
+## 组件来源与许可 · Component credits
+
+视频监控核心来自上游项目。检测接入、结果可视化、评测和部署集成为本项目的开发工作。原始版权和许可保存在仓库内。[上游视频监控组件](https://gitlab.com/Shinobi-Systems/Shinobi) · [LICENSE.md](LICENSE.md) · [COPYING.md](COPYING.md)
+
+The video-monitoring core comes from the upstream project linked above. This project's contributions cover detection integration, result visualization, evaluation, and deployment.
