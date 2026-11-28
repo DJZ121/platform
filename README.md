@@ -1,6 +1,6 @@
 # 平台说明（当前项目定制版）
 
-本仓库是基于[开源视频监控组件](LICENSE.md)的二次开发版本，包含你当前项目中的插件、前端和配置改动。本文档重点提供两套可落地的部署路径：
+本仓库包含杜荐之搭建的实时目标检测与智能分析平台，涵盖视频接入、检测插件、前端展示和部署配置。本文档重点提供两套可落地的部署路径：
 
 - 宿主机部署（Node.js + PM2）
 - Docker 一键部署（推荐）
@@ -282,3 +282,5 @@ docker compose up -d
 ## 说明
 
 本 README 已根据当前仓库的实际结构和你修改后的代码路径进行更新，部署步骤以本仓库内文件为准（`Dockerfile`、`docker-compose.yml`、`docker-deploy.sh`）。
+
+视频监控核心的组件来源及原版权见 [上游项目](https://gitlab.com/Shinobi-Systems/Shinobi)、[LICENSE.md](LICENSE.md) 和 [COPYING.md](COPYING.md)。
