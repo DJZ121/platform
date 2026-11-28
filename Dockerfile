@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=node:18-buster-slim
+ARG BASE_IMAGE=node:18-bookworm-slim
 FROM ${BASE_IMAGE}
 
 ARG DEBIAN_FRONTEND=noninteractive \
@@ -16,12 +16,12 @@ ENV DB_USER=majesticflame \
     SSL_COUNTRY='CA' \
     SSL_STATE='BC' \
     SSL_LOCATION='Vancouver' \
-    SSL_ORGANIZATION='Shinobi Systems' \
+    SSL_ORGANIZATION='DJZ Vision' \
     SSL_ORGANIZATION_UNIT='IT Department' \
     SSL_COMMON_NAME='nvr.ninja' \
     DB_DISABLE_INCLUDED=$EXCLUDE_DB
 
-WORKDIR /home/Shinobi
+WORKDIR /opt/djz-vision
 COPY . ./
 
 RUN apt-get update -y
@@ -50,25 +50,25 @@ RUN apt-get install -y \
         gcc \
         tar
 
-RUN sh /home/Shinobi/Docker/install_ffmpeg.sh
-RUN sh /home/Shinobi/Docker/install_mariadb.sh
-RUN sh /home/Shinobi/Docker/install_nodejs.sh
+RUN sh /opt/djz-vision/Docker/install_ffmpeg.sh
+RUN sh /opt/djz-vision/Docker/install_mariadb.sh
+RUN sh /opt/djz-vision/Docker/install_nodejs.sh
 
-RUN chmod 777 /home/Shinobi
-RUN chmod -R 777 /home/Shinobi/plugins
-RUN chmod -f +x /home/Shinobi/Docker/init.sh
+RUN chmod 777 /opt/djz-vision
+RUN chmod -R 777 /opt/djz-vision/plugins
+RUN chmod -f +x /opt/djz-vision/Docker/init.sh
 
-RUN sed -i -e 's/\r//g' /home/Shinobi/Docker/init.sh
+RUN sed -i -e 's/\r//g' /opt/djz-vision/Docker/init.sh
 
 RUN apt-get update -y --fix-missing
 RUN apt-get upgrade -y
 
-VOLUME ["/home/Shinobi/videos"]
-VOLUME ["/home/Shinobi/libs/customAutoLoad"]
+VOLUME ["/opt/djz-vision/videos"]
+VOLUME ["/opt/djz-vision/libs/customAutoLoad"]
 VOLUME ["/config"]
 
 EXPOSE 8080 443 21 25
 
-ENTRYPOINT ["/home/Shinobi/Docker/init.sh"]
+ENTRYPOINT ["/opt/djz-vision/Docker/init.sh"]
 
-CMD [ "pm2-docker", "/home/Shinobi/Docker/pm2.yml" ]
+CMD [ "pm2-docker", "/opt/djz-vision/Docker/pm2.yml" ]

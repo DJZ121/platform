@@ -1,5 +1,10 @@
 node_modules
+.git
 .env
+Docker/.env
+conf.json
+super.json
+config/
 *.log
 *.pt
 *.pth
@@ -7,6 +12,8 @@ node_modules
 *.onnx
 models/
 videos/
+videos2/
 images/
 docker-mysql/mysql/data
+Docker/docker-mysql/mysql/data
 platform_check*

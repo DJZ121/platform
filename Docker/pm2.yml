@@ -1,4 +1,4 @@
 apps:
-  - script   : '/home/Shinobi/camera.js'
+  - script   : '/opt/djz-vision/camera.js'
     name     : 'camera'
     kill_timeout  : 5000

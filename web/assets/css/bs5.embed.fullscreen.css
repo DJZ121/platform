@@ -11,7 +11,7 @@ html {
 }
 
 .stream-element,
-.shinobi_stream {
+.djz-vision_stream {
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -19,6 +19,6 @@ html {
 	width: 100%;
 }
 
-.shinobi_stream video {
+.djz-vision_stream video {
 	object-fit: fill
 }

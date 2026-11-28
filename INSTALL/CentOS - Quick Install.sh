@@ -319,7 +319,7 @@ echo "========================================================="
 echo "|| Open http://${ipaddress// /}:8080/super in your browser. ||"
 echo "========================================================="
 if [ "${createSuperJson^}" = "Y" ]; then
-    echo "|| Default Superuser : admin@shinobi.video             ||"
+    echo "|| Default Superuser : admin@djz-vision.local             ||"
     echo "|| Default Password : admin                            ||"
 	echo "|| You can edit these settings in \"super.json\"         ||"
 	echo "|| located in the Shinobi directory.                   ||"

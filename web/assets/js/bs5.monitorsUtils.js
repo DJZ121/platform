@@ -1196,9 +1196,9 @@ $(document).ready(function(){
             break;
         }
     })
-    .on('click','[shinobi-switch]',function(){
+    .on('click','[djz-vision-switch]',function(){
         var el = $(this)
-        var systemSwitch = el.attr('shinobi-switch');
+        var systemSwitch = el.attr('djz-vision-switch');
         dashboardSwitch(systemSwitch)
     })
     .on('click','.mini-monitor-editor [type="submit"]',function(e){

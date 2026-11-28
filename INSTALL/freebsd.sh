@@ -50,7 +50,7 @@ if (! -e "./conf.json" ) then
     cp conf.sample.json conf.json
 endif
 if (! -e "./super.json" ) then
-    echo "Default Superuser : admin@shinobi.video"
+    echo "Default Superuser : admin@djz-vision.local"
     echo "Default Password  : admin"
     cp super.sample.json super.json
 endif

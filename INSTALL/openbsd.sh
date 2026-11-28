@@ -204,7 +204,7 @@ echo "\nYou can access Shinobi at http://$(ifconfig | grep 'inet ' | awk '!/127.
 echo "\nPlease create a user by logging in to the admin panel at http://$(ifconfig | grep 'inet ' | awk '!/127.0.0.1/ {print $2}'):8080/super"
 
 echo "\nThe default login credentials are:
-	username: admin@shinobi.video
+	username: admin@djz-vision.local
 	password: admin"
 
 echo "\nThe official Shinobi Documentation can be found at: https://shinobi.video/docs/"

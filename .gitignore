@@ -27,3 +27,11 @@ labels/
 *.log
 tmp/
 temp/
+
+# Local deployment configuration and database volumes
+/.env
+/Docker/.env
+/conf.json
+/super.json
+/config/
+/Docker/docker-mysql/mysql/data/

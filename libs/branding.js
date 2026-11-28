@@ -1,8 +1,8 @@
 module.exports = function(s,config,lang,app,io){
     const processCwd = process.cwd();
     const { setDefaultIfUndefined } = require('./basic/utils.js')(processCwd,config);
-    setDefaultIfUndefined(config, 'showPoweredByShinobi', true);
-    setDefaultIfUndefined(config, 'poweredByShinobi', 'Powered by Shinobi.Systems');
+    setDefaultIfUndefined(config, 'showPlatformCredit', true);
+    setDefaultIfUndefined(config, 'platformCredit', 'DJZ Vision');
     setDefaultIfUndefined(config, 'showLoginCardHeader', true);
     setDefaultIfUndefined(config, 'webFavicon', 'libs/img/icon/yolo-realtime-logo.svg');
     setDefaultIfUndefined(config, 'logoLocationAppleTouchIcon', 'libs/img/icon/yolo-realtime-logo.svg');
@@ -20,10 +20,7 @@ module.exports = function(s,config,lang,app,io){
     setDefaultIfUndefined(config, 'showLoginSelector', true);
     setDefaultIfUndefined(config, 'defaultTheme', 'Ice-v3');
     setDefaultIfUndefined(config, 'socialLinks', [
-        { icon: 'home', href: 'https://shinobi.video', title: 'Homepage' },
-        { icon: 'facebook', href: 'https://www.facebook.com/ShinobiCCTV', title: 'Facebook' },
-        { icon: 'twitter', href: 'https://twitter.com/ShinobiCCTV', title: 'Twitter' },
-        { icon: 'youtube', href: 'https://www.youtube.com/channel/UCbgbBLTK-koTyjOmOxA9msQ', title: 'YouTube' }
+        { icon: 'home', href: 'https://github.com/DJZ121/platform', title: 'DJZ Vision' },
     ]);
 
     s.getConfigWithBranding = function(domain){

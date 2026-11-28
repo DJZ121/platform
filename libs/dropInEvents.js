@@ -74,13 +74,13 @@ module.exports = function(s,config,lang,app,io){
                         if(err)return;
                         var startTime = stats.ctime
                         var endTime = stats.mtime
-                        var shinobiFilename = s.formattedTime(startTime) + '.mp4'
-                        var recordingPath = s.getVideoDirectory(monitorConfig) + shinobiFilename
+                        var recordingFilename = s.formattedTime(startTime) + '.mp4'
+                        var recordingPath = s.getVideoDirectory(monitorConfig) + recordingFilename
                         var writeStream = fs.createWriteStream(recordingPath)
                         fs.createReadStream(filePath).pipe(writeStream)
                         writeStream.on('finish', () => {
                             s.insertCompletedVideo(s.group[monitorConfig.ke].rawMonitorConfigurations[monitorConfig.mid],{
-                                file: shinobiFilename,
+                                file: recordingFilename,
                                 events: [
                                     {
                                       id: mid,
@@ -233,7 +233,7 @@ module.exports = function(s,config,lang,app,io){
                     pasv_url: config.ftpServerPasvUrl,
                     pasv_min: config.ftpServerPasvMinPort,
                     pasv_max: config.ftpServerPasvMaxPort,
-                    greeting: "Shinobi FTP dropInEvent Server says hello!",
+                    greeting: "DJZ Vision FTP event receiver",
                     log: require('bunyan').createLogger({
                       name: 'ftp-srv',
                       level: 100
@@ -269,7 +269,7 @@ module.exports = function(s,config,lang,app,io){
                 })
             }catch(err){
                 console.error(err.message)
-                console.error('Could not start FTP Server, please run "npm install ftp-srv" inside the Shinobi folder.')
+                console.error('Could not start FTP Server, please run "npm install ftp-srv" in the project directory.')
                 console.error('The ftp-srv Module is known to have possible vulnerabilities. Due to the nature of the vulnerability you should be unaffected unless the FTP Port is public facing. Use at your own risk.')
             }
         }

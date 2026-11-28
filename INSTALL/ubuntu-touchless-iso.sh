@@ -39,7 +39,7 @@ fi
 #create super.json
 if [ ! -e "./super.json" ]; then
     echo "============="
-    echo "Default Superuser : admin@shinobi.video"
+    echo "Default Superuser : admin@djz-vision.local"
     echo "Default Password : admin"
     echo "* You can edit these settings in \"super.json\" located in the Shinobi directory."
     sudo cp super.sample.json super.json
@@ -116,7 +116,7 @@ echo "|| Login with the Superuser and create a new user!!"
 echo "||==================================="
 echo "|| Open http://$(ifconfig | sed -En 's/127.0.0.1//;s/.*inet (addr:)?(([0-9]*\.){3}[0-9]*).*/\2/p'):8080/super in your web browser."
 echo "||==================================="
-echo "|| Default Superuser : admin@shinobi.video"
+echo "|| Default Superuser : admin@djz-vision.local"
 echo "|| Default Password : admin"
 echo "====================================="
 echo "====================================="

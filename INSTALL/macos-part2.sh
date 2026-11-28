@@ -22,7 +22,7 @@ if [ ! -e "./conf.json" ]; then
     sudo cp conf.sample.json conf.json
 fi
 if [ ! -e "./super.json" ]; then
-    echo "Default Superuser : admin@shinobi.video"
+    echo "Default Superuser : admin@djz-vision.local"
     echo "Default Password : admin"
     sudo cp super.sample.json super.json
 fi

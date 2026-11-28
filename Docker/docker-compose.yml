@@ -1,9 +1,7 @@
-version: "3.9"
-
 services:
   mysql:
     image: mysql:5.7
-    container_name: shinobi-mysql
+    container_name: djz-vision-mysql
     restart: unless-stopped
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
@@ -24,14 +22,14 @@ services:
       timeout: 5s
       retries: 20
 
-  shinobi:
+  vision:
     build:
       context: ..
       dockerfile: Dockerfile
       args:
         EXCLUDE_DB: "true"
-    image: shinobi-local:latest
-    container_name: shinobi-app
+    image: djz-vision:local
+    container_name: djz-vision-app
     restart: unless-stopped
     depends_on:
       mysql:
@@ -49,35 +47,34 @@ services:
       SSL_ENABLED: ${SSL_ENABLED:-false}
       SUBSCRIPTION_ID: ${SUBSCRIPTION_ID:-sub_XXXXXXXXXXXX}
     ports:
-      - "${SHINOBI_PORT:-8080}:8080"
+      - "${PLATFORM_PORT:-${SHINOBI_PORT:-8080}}:8080"
     volumes:
       - ../config:/config
-      - ../videos:/home/Shinobi/videos
-      - ../videos2:/home/Shinobi/videos2
-      - ../plugins:/home/Shinobi/plugins
-      - ../libs/customAutoLoad:/home/Shinobi/libs/customAutoLoad
+      - ../videos:/opt/djz-vision/videos
+      - ../videos2:/opt/djz-vision/videos2
+      - ../plugins:/opt/djz-vision/plugins
+      - ../libs/customAutoLoad:/opt/djz-vision/libs/customAutoLoad
       - /etc/localtime:/etc/localtime:ro
-      - /dev/shm/shinobiStreams:/dev/shm/streams
+    tmpfs:
+      - /dev/shm/streams
 
-  mediamtx:
-    build:
-      context: .
-      dockerfile: Dockerfile.mediamtx
-    image: mediamtx-local:latest
-    container_name: mediamtx-rtsp
+  rtsp-a:
+    image: bluenviron/mediamtx:1.11.3
+    profiles: [rtsp]
     restart: unless-stopped
     volumes:
-      # Mount the mediamtx binary from host
-      - /mnt/datadisk/djz/mediamtx_v1.11.3_linux_amd64/mediamtx:/mediamtx_bin/mediamtx:ro
-      # Mount configuration files
-      - ./mediamtx_8554.yml:/etc/mediamtx/mediamtx_8554.yml:ro
-      - ./mediamtx_8555.yml:/etc/mediamtx/mediamtx_8555.yml:ro
+      - ./mediamtx_8554.yml:/mediamtx.yml:ro
     ports:
-      # RTSP ports
       - "8554:8554"
-      - "9554:9554"
-      # RTP/RTCP ports (UDP)
       - "8010:8010/udp"
       - "8011:8011/udp"
+  rtsp-b:
+    image: bluenviron/mediamtx:1.11.3
+    profiles: [rtsp]
+    restart: unless-stopped
+    volumes:
+      - ./mediamtx_8555.yml:/mediamtx.yml:ro
+    ports:
+      - "9554:9554"
       - "9010:9010/udp"
       - "9011:9011/udp"

@@ -1,5 +1,6 @@
 {
-   "Shinobi": "新型网络空间智算试验平台",
+   "Shinobi": "DJZ Vision 实时视频智能分析平台",
+   "platformName": "DJZ Vision 实时视频智能分析平台",
    "superAdminTitle": "新型网络空间智算试验平台 : 超级用户",
    "failedLoginText1": "您已多次登录失败。您必须等待15分钟后才能再次尝试。",
    "failedLoginText2": "请检查您的登录凭据。",

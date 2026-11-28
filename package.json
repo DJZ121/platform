@@ -1,18 +1,19 @@
 {
-  "name": "shinobi",
-  "productName": "Shinobi",
+  "name": "djz-vision",
+  "productName": "DJZ Vision",
   "version": "2.0.0",
-  "description": "CCTV and NVR in Node.js",
+  "description": "Real-time video ingestion, object detection and visualization",
   "main": "camera.js",
   "repository": {
     "type": "git",
-    "url": "git+https://gitlab.com/Shinobi-Systems/Shinobi.git"
+    "url": "git+https://github.com/DJZ121/platform.git"
   },
   "author": "Moe Alam, Shinobi Systems",
+  "contributors": ["Du Jianzhi (DJZ121)"],
   "bugs": {
-    "url": "https://gitlab.com/Shinobi-Systems/Shinobi/issues"
+    "url": "https://github.com/DJZ121/platform/issues"
   },
-  "homepage": "https://gitlab.com/Shinobi-Systems/Shinobi#readme",
+  "homepage": "https://github.com/DJZ121/platform#readme",
   "dependencies": {
     "@aws-sdk/client-s3": "^3.226.0",
     "async": "^3.2.2",

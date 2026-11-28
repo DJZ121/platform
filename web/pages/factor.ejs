@@ -1,4 +1,4 @@
-<% var pageTitle = lang.Shinobi + ' - ' + lang["2-Factor Authentication"] %>
+<% var pageTitle = lang.platformName + ' - ' + lang["2-Factor Authentication"] %>
 <head>
     <!-- Powered by Shinobi, http://shinobi.video -->
     <%- include('blocks/header-title', {pageTitle: pageTitle}); %>
@@ -22,7 +22,7 @@
     <script src="<%-window.libURL%>assets/vendor/js/jquery.serialize.js"></script>
 </head>
 <div id="page-contents" class="display-table full-height">
-    <div class="shinobi-bg-shade bg-gradient-blue">
+    <div class="djz-vision-bg-shade bg-gradient-blue">
     	<div class="d-flex flex-row full-height">
 			<div class="col-0 col-lg-8" style="background-image:url(<%- config.loginScreenBackground %>);<%- config.loginScreenBackgroundCss ? config.loginScreenBackgroundCss : 'background-size: cover;opacity: 0.2;' %>">
 
@@ -87,18 +87,18 @@
                             </a>
                         <% }) %>
                     </div>
-                    <!-- Powered By Shinobi -->
+                    <!-- Platform credit -->
                     <div class="mt-4"></div>
                     <div class="text-center text-white monospace mt-2">
                         <small>
-                            <% if(config.showPoweredByShinobi){ %>
-                                <p><%- config.poweredByShinobi %></p>
+                            <% if(config.showPlatformCredit){ %>
+                                <p><%= config.platformCredit %></p>
                             <% }else{ %>
-                                <!-- <%- config.poweredByShinobi %> -->
+                                <!-- <%= config.platformCredit %> -->
                             <% } %>
                         </small>
                     </div>
-                    <!-- Powered By Shinobi END -->
+                    <!-- Platform credit end -->
 				</div>
 			</div>
 		</div>

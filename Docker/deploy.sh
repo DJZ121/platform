@@ -23,17 +23,17 @@ if [[ ! -f .env ]]; then
   echo "[INFO] 已生成 Docker/.env，请按需修改数据库密码和端口（修改后重新运行脚本）。"
 fi
 
-mkdir -p ../config ../videos ../videos2 docker-mysql/mysql/data docker-mysql/mysql/conf docker-mysql/mysql/logs ../libs/customAutoLoad /dev/shm/shinobiStreams || true
+mkdir -p ../config ../videos ../videos2 docker-mysql/mysql/data docker-mysql/mysql/conf docker-mysql/mysql/logs ../libs/customAutoLoad
 
 if [[ ! -f ../config/super.json && -f ../super.sample.json ]]; then
   cp ../super.sample.json ../config/super.json
 fi
 
-echo "[INFO] 在 Docker/ 中启动 MySQL + Shinobi（首次会构建镜像，耗时较长）..."
-$COMPOSE_CMD up -d --build
+echo "[INFO] 在 Docker/ 中启动 MySQL + DJZ Vision（首次会构建镜像，耗时较长）..."
+$COMPOSE_CMD up -d --build "$@"
 
 echo "[INFO] 当前容器状态："
 $COMPOSE_CMD ps
 
-echo "[DONE] 部署完成。浏览器访问：http://<服务器IP>:${SHINOBI_PORT:-8080}"
-echo "[TIP] 超级管理员入口：http://<服务器IP>:${SHINOBI_PORT:-8080}/super"
+echo "[DONE] 容器已启动。使用上方 ps 显示的 Web 端口访问平台。"
+echo "[TIP] 超级管理员入口为 /super。"

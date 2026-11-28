@@ -1115,11 +1115,11 @@ editorForm.find('[name="type"]').change(function(e){
     function drawPluginElements(){
         if(Object.keys(connectedDetectorPlugins).length === 0){
             $('.stream-objects .stream-detected-object').remove()
-            $('.shinobi-detector').hide()
-            $('.shinobi-detector-msg').empty()
-            $('.shinobi-detector_name').empty()
-            $('.shinobi-detector_plug').hide()
-            $('.shinobi-detector-invert').show()
+            $('.djz-vision-detector').hide()
+            $('.djz-vision-detector-msg').empty()
+            $('.djz-vision-detector_name').empty()
+            $('.djz-vision-detector_plug').hide()
+            $('.djz-vision-detector-invert').show()
             setFieldVisibility()
             drawMonitorSettingsSubMenu()
         }else{
@@ -1130,12 +1130,12 @@ editorForm.find('[name="type"]').change(function(e){
                 if(d.notice){
                     pluginNotice.push('<b>' + d.plug + '</b> : ' + d.notice)
                 }
-                $('.shinobi-detector-'+d.plug).show()
+                $('.djz-vision-detector-'+d.plug).show()
             })
-            $('.shinobi-detector').show()
-            $('.shinobi-detector-invert').hide()
-            $('.shinobi-detector_name').text(pluginTitle.join(', '))
-            if(pluginNotice.length > 0)$('.shinobi-detector-msg').text(pluginNotice.join('<br>'))
+            $('.djz-vision-detector').show()
+            $('.djz-vision-detector-invert').hide()
+            $('.djz-vision-detector_name').text(pluginTitle.join(', '))
+            if(pluginNotice.length > 0)$('.djz-vision-detector-msg').text(pluginNotice.join('<br>'))
             setFieldVisibility()
             drawMonitorSettingsSubMenu()
         }

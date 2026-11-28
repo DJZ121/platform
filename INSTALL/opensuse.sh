@@ -9,7 +9,7 @@ if [ ! -e "./conf.json" ]; then
     cp conf.sample.json conf.json
 fi
 if [ ! -e "./super.json" ]; then
-    echo "Default Superuser : admin@shinobi.video"
+    echo "Default Superuser : admin@djz-vision.local"
     echo "Default Password : admin"
     sudo cp super.sample.json super.json
     echo "Shinobi - Do you want to enable superuser access?"
@@ -19,7 +19,7 @@ if [ ! -e "./super.json" ]; then
     echo "(y)es or (N)o"
     read -r createSuperJson
     if [ "$createSuperJson" = "y" ] || [ "$createSuperJson" = "Y" ]; then
-        echo "Default Superuser : admin@shinobi.video"
+        echo "Default Superuser : admin@djz-vision.local"
         echo "Default Password : admin"
         echo "* You can edit these settings in \"super.json\" located in the Shinobi directory."
         sudo cp super.sample.json super.json
@@ -111,7 +111,7 @@ echo "|| Login with the Superuser and create a new user!!"
 echo "||==================================="
 echo "|| Open http://$(/sbin/ip -o -4 addr list eth0 | awk '{print $4}' | cut -d/ -f1):8080/super in your web browser."
 echo "||==================================="
-echo "|| Default Superuser : admin@shinobi.video"
+echo "|| Default Superuser : admin@djz-vision.local"
 echo "|| Default Password : admin"
 echo "====================================="
 echo "====================================="

@@ -174,15 +174,15 @@ module.exports = async (s,config,lang,app,io) => {
             return false
         }
     }
-    const loadModule = (shinobiModule) => {
+    const loadModule = (platformModule) => {
         s.debugLog(`+++++++++++++++++++++++`)
-        const moduleName = shinobiModule.name
+        const moduleName = platformModule.name
         s.debugLog(`Loading Module : ${moduleName}`)
         s.customAutoLoadModules[moduleName] = {}
         var customModulePath = modulesBasePath + '/' + moduleName
         s.debugLog(customModulePath)
-        s.debugLog(JSON.stringify(shinobiModule,null,3))
-        if(shinobiModule.isIgnitor){
+        s.debugLog(JSON.stringify(platformModule,null,3))
+        if(platformModule.isIgnitor){
             s.customAutoLoadModules[moduleName].type = 'file'
             try{
                 require(customModulePath)(s,config,lang,app,io)
@@ -190,7 +190,7 @@ module.exports = async (s,config,lang,app,io) => {
                 s.systemLog('Failed to Load Module : ' + moduleName)
                 s.systemLog(err)
             }
-        }else if(shinobiModule.isDirectory){
+        }else if(platformModule.isDirectory){
             s.customAutoLoadModules[moduleName].type = 'folder'
             try{
                 require(customModulePath)(s,config,lang,app,io)
@@ -357,11 +357,11 @@ module.exports = async (s,config,lang,app,io) => {
         }
         fs.readdir(modulesBasePath,function(err,folderContents){
             if(!err && folderContents.length > 0){
-                getModules(true).forEach((shinobiModule) => {
-                    if(shinobiModule.properties.disabled){
+                getModules(true).forEach((platformModule) => {
+                    if(platformModule.properties.disabled){
                         return;
                     }
-                    loadModule(shinobiModule)
+                    loadModule(platformModule)
                     s.reloadLanguages()
                     s.reloadDefinitions()
                 })

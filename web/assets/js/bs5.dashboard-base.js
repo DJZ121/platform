@@ -912,7 +912,7 @@ function logWriterDraw(monitorId,data){
 }
 
 function setSwitchUIState(systemSwitch,toggleState){
-    var el = $(`[shinobi-switch="${systemSwitch}"]`)
+    var el = $(`[djz-vision-switch="${systemSwitch}"]`)
     var onClass = el.attr('on-class')
     var offClass = el.attr('off-class')
     var childTarget = el.attr('ui-change-target')

@@ -1,89 +1,50 @@
-# Docker 部署说明（示例）
+# DJZ Vision · Docker 部署说明
 
-目的：提供对 `Shinobi` 项目的最小可行 Docker 部署说明与示例配置，确保后续人员能按说明部署并启用平台功能。
+以下命令从仓库根目录执行，使用 `Docker/docker-compose.yml`。
 
-前提
-- 主机已安装 Docker 与 docker-compose（建议 Docker Engine >= 20.10，docker-compose v1.29+ 或 Compose v2）。
-- 若需要 GPU 推理：已安装 `nvidia-container-toolkit` 并能使用 `docker run --gpus`。
-- 请不要将 `node_modules/`、模型权重（`.pt` 等）、数据库文件等提交到仓库；这些由下述步骤处理。
+## 1. 配置与启动
 
-重要目录
-- `docker-mysql/mysql/`：MySQL 数据与配置挂载点（已在 repo 中作为示例）。
-- `plugins/yolov8_serve/`：yolov8 推理服务源码与 `Dockerfile.yolov8`（示例）。
-- `models/`：用于在宿主机保存模型权重并通过卷挂载进容器（**需手动提供**）。
-
-主要注意事项（被忽略但必需的文件）
-- `node_modules/`: 不需要推送到 Gitee。生产部署请使用镜像构建时 `npm ci` 在镜像内安装依赖。若在开发中以卷挂载整个工程到容器，请使用匿名卷保护容器内 `node_modules`（示例见下）。
-- 模型权重（`*.pt` / `*.onnx` 等）: 不存入仓库。部署前由运维人员将权重放到宿主机 `./models/` 目录，或在容器启动阶段从受信源下载（请勿把私有权重直接推送到公开仓库）。
-- 数据库/日志/私钥：应作为卷挂载，并加入 `.gitignore`。
-
-示例部署步骤（最小可行）
-1. 克隆仓库到目标主机：
+复制 `Docker/.env.example` 为 `Docker/.env`。修改 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`，按需调整 Web 端口 `PLATFORM_PORT` 与时区 `TZ`。旧部署中的端口变量仍可读取，新安装使用 `PLATFORM_PORT`。
 
 ```bash
-git clone https://gitee.com/du-jianzhi-666/platform.git
-cd platform
+docker compose -f Docker/docker-compose.yml config --quiet
+docker compose -f Docker/docker-compose.yml up -d --build
+docker compose -f Docker/docker-compose.yml ps
 ```
 
-2. 在仓库根目录创建 `.env`（可选）并覆盖默认密码：
+Linux 下也可以运行 `bash Docker/deploy.sh`。首次运行 Compose 时，MySQL 健康检查通过后启动 Web 服务，连接数据库并初始化表结构。
 
-```ini
-MYSQL_ROOT_PASSWORD=yourRootPass
-MYSQL_DATABASE=ccio
-MYSQL_USER=majesticflame
-MYSQL_PASSWORD=yourUserPass
-TZ=Asia/Shanghai
-```
+## 2. 登录、接入与核验
 
-3. 将模型权重放到 `./models/`（或通过内部脚本下载）：
+从同一台机器访问 `http://localhost:8080/super`，部署服务器使用配置的地址与端口。管理员示例见 `super.sample.json`。使用自己的配置和口令，再进入普通页面添加视频源。
+
+1. 填写 RTSP 地址，保存后检查实时预览。
+2. 配置与输入匹配的检测插件、权重和插件密钥。
+3. 在监控页检查视频、检测框和结果日志，再测试抓拍或录像回看。
 
 ```bash
-mkdir -p models
-# 把需要的 .pt/.onnx 文件放到 models/
+docker compose -f Docker/docker-compose.yml logs --tail=100 vision mysql
 ```
 
-4. 构建并启动：
+## 3. 可选的双路 RTSP 中转
 
 ```bash
-docker-compose build --no-cache
-docker-compose up -d
+docker compose -f Docker/docker-compose.yml --profile rtsp up -d
 ```
 
-5. 验证：
-- 访问 `http://<host>:8080` 查看 web 前端是否启动。
-- `docker-compose ps` 查看各服务状态。
+两个服务使用 MediaMTX 镜像。配置分别为 `Docker/mediamtx_8554.yml` 和 `Docker/mediamtx_8555.yml`，主机端口为 8554 和 9554。容器内可使用 `rtsp://rtsp-a:8554/<路径>` 或 `rtsp://rtsp-b:9554/<路径>`。替换路径并按实际部署配置流的访问权限。
 
-GPU 与设备访问说明
-- 若需要 GPU 支持（yolov8 等）：请在带 GPU 的主机上安装 `nvidia-container-toolkit`，并启动 yolov8 容器时使用 `--gpus`：
+## 4. 配置与数据
 
-```bash
-docker run --gpus all ...
-# 或使用 docker-compose 的等价方式（Compose v2+ 支持 `deploy.resources.reservations.devices` 或 `--gpus` CLI）
-```
+| 内容 | 主机路径 |
+| --- | --- |
+| Web 和管理员配置 | `config/conf.json`、`config/super.json` |
+| 录像 | `videos/`、`videos2/` |
+| MySQL 数据 | `Docker/docker-mysql/mysql/data/` |
+| 本地部署变量 | `Docker/.env` |
 
-- 摄像头设备（/dev/videoX、Basler 等）通常需要设备映射或 host 网络模式。如果决定容器化摄像头采集，示例运行命令：
+中文用 `"language": "zh"`，英文用 `"language": "en_CA"`。修改配置后重启 `vision`。已有部署更新前先备份配置和数据库，并在替换容器前正常停止旧服务。
 
-```bash
-docker run --device=/dev/video0:/dev/video0 --network host ...
-```
+## English
 
-如何处理 `node_modules` 与开发挂载
-- 生产：不要挂载宿主代码，使用镜像内的依赖（示例 `Dockerfile.web` 已在构建阶段运行 `npm ci`）。
-- 开发：若想在宿主挂载源码并保留容器内 `node_modules`，在 `docker-compose.yml` 中使用：
-
-```yaml
-volumes:
-  - ./:/usr/src/app
-  - /usr/src/app/node_modules
-```
-
-安全与清理
-- 我们已将库中暴露的二进制/数据库文件从索引取消跟踪，但历史中仍存在大对象。如需彻底清理历史，请联系管理员使用 BFG 或 git filter-repo（此操作会重写历史并需要强推）。
-- 请不要把敏感凭证写入仓库（使用 `.env` 和仓库外部的 secret 存储）。
-
-建议的后续工作（我可以代劳）
-1. 根据本仓库具体启动脚本，为主服务、yolov8、modelsend 编写并测试完整 `Dockerfile`（我已放置示例）。
-2. 运行一次在干净机器上的端到端部署并修复发现的问题（例如权限、缺少依赖、本地设备访问）。
-3. 根据是否需要 GPU，生成带 GPU 支持的镜像与运行示例。
-
-如需我继续：请选择要我先做的任务（生成并测试完整 `docker-compose`，或仅完善 README 并生成下载权重脚本）。
+Run Compose from the repository root with `-f Docker/docker-compose.yml`. Configure `Docker/.env`, start the core services, and verify a video feed before enabling detection. Use `--profile rtsp` to start the optional relays. Persistent configuration, video files, and MySQL data live in the host directories listed above.
